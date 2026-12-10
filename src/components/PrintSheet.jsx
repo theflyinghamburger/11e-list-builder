@@ -115,6 +115,7 @@ function Summary({ data, army, factionKey }) {
                 <td>
                   {u.unitName}
                   {tierLabel}
+                  {army.warlordId === u.id && <div className="ps-wargear"><strong>Warlord</strong></div>}
                   {u.attachedTo && (
                     <div className="ps-wargear">Attached to {army.units.find((x) => x.id === u.attachedTo)?.unitName ?? '?'}</div>
                   )}
@@ -261,7 +262,7 @@ const itemList = (items) => items
   .map((i) => (i.count > 1 ? `${i.name} ×${i.count}` : i.name))
   .join(', ');
 
-function DatasheetPage({ unit, pts, sheet, factionKey, enhancement }) {
+function DatasheetPage({ unit, pts, sheet, factionKey, enhancement, warlord }) {
   const groups = unit.unitId ? loadoutGroups(factionKey, unit.unitId, unit.modelCount, unit.wargear) : [];
   const profiles = sheet ? carriedProfiles(sheet.profiles, unit.wargear) : [];
   const loadout = groups.some((g) => g.items.length) && (
@@ -283,6 +284,7 @@ function DatasheetPage({ unit, pts, sheet, factionKey, enhancement }) {
       <h2 className="ps-ds-name">{unit.unitName}</h2>
       <div className="ps-ds-meta">
         {unit.modelCount} model{unit.modelCount > 1 ? 's' : ''} · {pts} pts
+        {warlord && <> · <strong>Warlord</strong></>}
         {enhancement && <> · Enhancement: {enhancement.name} (+{enhancement.pts} pts)</>}
       </div>
       {sheet && (
@@ -394,6 +396,7 @@ export default function PrintSheet({ data, army, rules, factionKey }) {
           sheet={sheets ? sheets[u.unitName] || null : null}
           factionKey={factionKey}
           enhancement={assigned.find((e) => e.unit === u)}
+          warlord={army.warlordId === u.id}
         />
       ))}
     </div>

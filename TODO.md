@@ -84,7 +84,15 @@ Build order 0 → 1 → 2 (the enhancement wargear check needs real loadouts).
 - [ ] Wargear abilities of uncarried items still print (Captain's Relic
   Shield): unit ability_ids don't say which item grants them — needs an
   upstream link before the print sheet can filter them.
-- [ ] Warlord selection (`bearer_cannot_be_warlord`, un-filter `no-warlord`).
+- [x] Warlord selection (done 2026-12-10): `army.warlordId` (one per army).
+  ♛ toggle on army-list rows `canBeWarlord` allows (Character or a datasheet
+  that permits a non-Character Warlord; not `cannot_be_warlord` unless a
+  selected detachment names it). checkRoster's `no-warlord` is no longer
+  filtered (skipped for an empty army); Supreme Commander, detachment
+  mandatory Warlord and `bearer_cannot_be_warlord` come from the checker,
+  with datasheet ids named. Removing the Warlord unsets it. Roster
+  is_warlord both ways; print sheet marks the Warlord.
+  scripts/test-warlord.js.
 - [x] Tests: scripts/test-loadout.js, scripts/test-enhancements.js,
   test-yellowscribe.js (enhancements ride on bearers after NR import).
 - [x] Leader / support attachment (done 2026-12-10): `unit.attachedTo` (army

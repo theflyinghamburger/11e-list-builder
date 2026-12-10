@@ -5,7 +5,7 @@ import { getData, loadedModule } from '../data';
 // Army state v4: units keyed by 40kdc unitId, detachments by detachmentId;
 // unit.wargear is the full loadout, unit.enhancementId the carried
 // enhancement, unit.attachedTo the instance id of the unit a Leader/Support
-// character is attached to. state.notices holds one-off migration messages. unitName/name
+// character is attached to; army.warlordId the instance id of the Warlord. state.notices holds one-off migration messages. unitName/name
 // are kept as display fallbacks (and for the .rosz export window) so
 // unresolved entries still render.
 function armyReducer(state, action) {
@@ -53,10 +53,14 @@ function armyReducer(state, action) {
       const { id, changes } = action.payload;
       return { ...state, units: state.units.map((u) => (u.id === id ? { ...u, ...changes } : u)) };
     }
+    case 'SET_WARLORD':
+      return { ...state, warlordId: action.payload || undefined };
     case 'REMOVE_UNIT':
-      // Characters attached to the removed unit are left unattached.
+      // Characters attached to the removed unit are left unattached; removing
+      // the Warlord leaves the army without one.
       return {
         ...state,
+        warlordId: state.warlordId === action.payload ? undefined : state.warlordId,
         units: state.units
           .filter((u) => u.id !== action.payload)
           .map((u) => {
@@ -152,6 +156,7 @@ export function useArmy() {
     removeDetachment: (detachmentId) => dispatch({ type: 'REMOVE_DETACHMENT', payload: detachmentId }),
     dismissNotices: () => dispatch({ type: 'DISMISS_NOTICES' }),
     addUnit: (unit) => dispatch({ type: 'ADD_UNIT', payload: unit }),
+    setWarlord: (id) => dispatch({ type: 'SET_WARLORD', payload: id }),
     updateUnit: (id, changes) => dispatch({ type: 'UPDATE_UNIT', payload: { id, changes } }),
     removeUnit: (id) => dispatch({ type: 'REMOVE_UNIT', payload: id }),
     setName: (n) => dispatch({ type: 'SET_NAME', payload: n }),

@@ -1757,6 +1757,8 @@ body {
 
 .edit-btn { padding: 0 0 1px; font-size: 0.75rem; }
 .edit-btn.active { color: var(--parchment-bright); border-color: var(--gold); }
+.warlord-btn { font-size: 0.8rem; padding: 0 0 2px; }
+.warlord-btn.active { background: var(--gold-dim); color: var(--parchment-bright); }
 
 .info-btn:hover,
 .edit-btn:hover {

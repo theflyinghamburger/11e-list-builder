@@ -1,12 +1,12 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { getData, loadoutChanges } from '../data';
+import { getData, loadoutChanges, canBeWarlord } from '../data';
 import { getUnitPoints, getEnhancementPoints, assignedEnhancements } from '../utils/costs';
 import { validateArmy } from '../utils/validate';
 import { armyToRosz, importRosterFile, importRosterJson, rosterToArmy, getYellowScribeCode } from '../utils/roster';
 import { PROXY, armyFromCode } from '../utils/yellowscribe';
 import UnitConfigurator from './UnitConfigurator';
 
-export default function ArmyList({ data, army, onRemoveUnit, onUpdateUnit, onDismissNotices, onLoadArmy, onSetName, onShowDatasheet }) {
+export default function ArmyList({ data, army, onRemoveUnit, onUpdateUnit, onSetWarlord, onDismissNotices, onLoadArmy, onSetName, onShowDatasheet }) {
   const [editingId, setEditingId] = useState(null);
   const fileInputRef = useRef(null);
   const [name, setName] = useState(army.name || '');
@@ -61,6 +61,7 @@ export default function ArmyList({ data, army, onRemoveUnit, onUpdateUnit, onDis
   const issueIds = new Set(issues.map((i) => i.unitId));
 
   const detPts = getEnhancementPoints(data, army);
+  const detachmentIds = (army.detachments || []).map((d) => d.detachmentId);
   const enhByUnit = new Map(assignedEnhancements(data, army).map((e) => [e.unit.id, e]));
   const grandTotal = totalPoints + detPts;
 
@@ -258,6 +259,7 @@ export default function ArmyList({ data, army, onRemoveUnit, onUpdateUnit, onDis
             const tierLabel = unitData?.tiered && ordinal > split ? ` (${split + 1}${ord(split + 1)}+)` : '';
 
             const editing = editingId === unit.id && unitData;
+            const isWarlord = army.warlordId === unit.id;
 
             return (
               <Fragment key={unit.id}>
@@ -271,6 +273,16 @@ export default function ArmyList({ data, army, onRemoveUnit, onUpdateUnit, onDis
                   >
                     &#9432;
                   </button>
+                  {(isWarlord || (unit.unitId && canBeWarlord(army.faction, unit.unitId, detachmentIds))) && (
+                    <button
+                      className={`edit-btn warlord-btn ${isWarlord ? 'active' : ''}`}
+                      title={isWarlord ? 'Warlord (click to unset)' : 'Make Warlord'}
+                      aria-pressed={isWarlord}
+                      onClick={() => onSetWarlord(isWarlord ? null : unit.id)}
+                    >
+                      &#9819;
+                    </button>
+                  )}
                   {unitData && (
                     <button
                       className={`edit-btn ${editing ? 'active' : ''}`}
@@ -281,6 +293,7 @@ export default function ArmyList({ data, army, onRemoveUnit, onUpdateUnit, onDis
                     </button>
                   )}
                   {tierLabel}
+                  {isWarlord && <div className="enh-detail">Warlord</div>}
                   {unit.attachedTo && (
                     <div className="wargear-detail">
                       &#8627; attached to {army.units.find((u) => u.id === unit.attachedTo)?.unitName ?? '?'}

@@ -102,3 +102,7 @@ export function attachmentRole(key, unitId, rosterUnitIds) {
 export function bodyguardIds(key, unitId, rosterUnitIds, enhancementId) {
   return mod ? mod.bodyguardIds(key, unitId, rosterUnitIds, enhancementId) : new Set();
 }
+
+export function canBeWarlord(key, unitId, detachmentIds) {
+  return mod ? mod.canBeWarlord(key, unitId, detachmentIds) : false;
+}
