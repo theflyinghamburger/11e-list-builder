@@ -19,7 +19,7 @@
 import {
   dataset, units, factions, detachments, enhancements, stratagems,
   weapons, wargear, abilities,
-  baseUnitPoints, wargearPoints, checkRoster,
+  baseUnitPoints, wargearPoints, checkRoster, normalizeName,
   importBattleScribe, tryImportRoster, exportRoster,
 } from '@alpaca-software/40kdc-data';
 import { normName } from '../utils/costs.js';
@@ -126,6 +126,110 @@ function applyMfmOverrides(o) {
   });
 }
 
+// --- MFM additions: entries the dataset lacks ----------------------------------
+//
+// mfm-overrides.json `additions` describe records cloned from a 40kdc base
+// record (stats, weapons, abilities, composition, wargear options) with the
+// MFM's name, UUID, points and leader targets. They're inserted into the
+// package's collection indexes so lookups, roster rules, checkRoster and
+// exports treat them like native records. Collection/Dataset internals used
+// here (ix, listed, *By* index maps) are verified against package v1.5.5.
+
+const pushTo = (map, key, v) => {
+  const list = map.get(key);
+  if (list) list.push(v);
+  else map.set(key, [v]);
+};
+
+function insertRecord(collection, rec, factionId) {
+  const ix = collection.ix;
+  ix.items.push(rec);
+  if (collection.listed !== ix.items) collection.listed.push(rec);
+  if (!ix.byId.has(rec.id)) ix.byId.set(rec.id, rec);
+  else ix.ambiguousIds?.add(rec.id);
+  if (rec.name) pushTo(ix.byNorm, normalizeName(rec.name), rec);
+  for (const ref of rec.external_refs ?? []) pushTo(ix.byExternalRefKey, `${ref.namespace}\0${ref.id}`, rec);
+  if (factionId) pushTo(ix.byFactionId, factionId, rec);
+}
+
+export const addedRecords = { units: [], enhancements: [], skipped: [] };
+
+function applyMfmAdditions(additions = {}) {
+  for (const a of additions.units ?? []) {
+    const base = units.getInFaction(a.base.id, a.base.faction_id);
+    if (!base || units.getInFaction(a.id, a.faction_id)) {
+      addedRecords.skipped.push(`unit ${a.id}`);
+      continue;
+    }
+    const braw = rawOf(base);
+    const rec = {
+      ...structuredClone(braw),
+      id: a.id,
+      name: a.name,
+      faction_id: a.faction_id,
+      faction_keywords: a.faction_keywords ?? braw.faction_keywords,
+      points: a.points.map((t) => ({ ...t })),
+      allied_points: [],
+      external_refs: [{ namespace: 'mfm', id: a.mfm }],
+      mfm_base: `${a.base.faction_id}/${a.base.id}`,
+    };
+    insertRecord(units, rec, rec.faction_id);
+    for (const abilityId of braw.ability_ids ?? []) {
+      const key = typeof abilityId === 'string' ? abilityId : abilityId?.ability_id;
+      if (key) pushTo(dataset.unitsByAbility, key, rec);
+    }
+    for (const w of rec.weapon_ids ?? []) pushTo(dataset.unitsByWeapon, w, rec);
+    for (const kw of new Set([...(rec.keywords ?? []), ...(rec.faction_keywords ?? [])].map((k) => k.toLowerCase()))) {
+      pushTo(dataset.unitsByKeyword, kw, rec);
+    }
+    const comp = dataset.compositionByUnit.get(`${a.base.faction_id}::${a.base.id}`);
+    if (comp) {
+      const c = { ...structuredClone(comp), unit_id: rec.id };
+      dataset.everyUnitComposition.push(c);
+      if (dataset.unitCompositions !== dataset.everyUnitComposition) dataset.unitCompositions.push(c);
+      dataset.compositionByUnit.set(`${rec.faction_id}::${rec.id}`, c);
+    }
+    for (const opt of dataset.wargearOptionsByUnit.get(`${a.base.faction_id}::${a.base.id}`) ?? []) {
+      const o = { ...structuredClone(opt), id: `${opt.id}--${rec.id}`, unit_id: rec.id };
+      insertRecord(dataset.wargearOptions, o);
+      pushTo(dataset.wargearOptionsByUnit, `${rec.faction_id}::${rec.id}`, o);
+    }
+    if (a.leaderOf?.length) {
+      dataset.leaderAttachments.push({
+        leader_id: rec.id,
+        eligible_bodyguard_ids: [...a.leaderOf],
+        game_version: braw.game_version,
+      });
+    }
+    addedRecords.units.push(rec.id);
+  }
+
+  for (const a of additions.enhancements ?? []) {
+    let base = null;
+    try { base = enhancements.get(a.base); } catch { /* ambiguous */ }
+    if (!base || enhancements.has(a.id)) {
+      addedRecords.skipped.push(`enhancement ${a.id}`);
+      continue;
+    }
+    const rec = {
+      ...structuredClone(rawOf(base)),
+      id: a.id,
+      name: a.name,
+      detachment_id: a.detachment_id,
+      cost: a.cost,
+      external_refs: [{ namespace: 'mfm', id: a.mfm }],
+      mfm_base: a.base,
+    };
+    insertRecord(enhancements, rec);
+    // Every faction copy of a shared detachment lists it.
+    for (const d of dataset.detachments.ix.items) {
+      if (d.id === a.detachment_id && !(d.enhancement_ids ??= []).includes(rec.id)) d.enhancement_ids.push(rec.id);
+    }
+    addedRecords.enhancements.push(rec.id);
+  }
+}
+
+applyMfmAdditions(mfmOverrides.additions);
 applyMfmOverrides(mfmOverrides);
 
 // --- faction-scoped views (cached) -----------------------------------------

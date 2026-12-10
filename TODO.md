@@ -6,7 +6,12 @@
   stream, matches by MFM UUID (dataset external_refs), and writes only values
   that differ from the package to src/data/mfm-overrides.json; the adapter
   patches them onto raw records at load. First sync: 304 unit tier tables,
-  15 wargear costs, 22 enhancements, 10 stale chapter allied tables dropped.
+  15 wargear costs, 23 enhancements, 8 detachment DP costs, 10 stale chapter
+  allied tables dropped.
+- MFM additions (2026-12-10): MFM entries missing from 40kdc are cloned from the
+  closest 40kdc record and given MFM name/UUID/points/leader targets: Blood
+  Angels Chaplain with Jump Pack (base: Chaplain with Jump Pack), Beacon Angelis
+  in Deathwatch Support (base: Black Spear Task Force's Beacon Angelis).
 - 40kdc migration (2026-12-10): all faction data from the @alpaca-software/40kdc-data
   package (lazy ~15 MB chunk, never in the main bundle). Adapter + legacy key
   migration for saved armies; v2 id-based army state; package points-tier pricing;
@@ -26,11 +31,10 @@
   layout, print stylesheet.
 
 ## Next
-- [ ] Not in the 40kdc dataset yet (scraper "unmatched"): Damned Legionnaires,
-  Blood Angels Chaplain with Jump Pack, Creations of Bile, Huron's Marauders,
-  Renegade Raiders, Reaper's Wager, Questoris Companions, Hexwarp Thrallband,
-  Rubricae Phalanx, Unending Swarm; Beacon Angelis enhancement (Deathwatch
-  Support). Fix upstream.
+- [ ] Damned Legionnaires (MFM, all Space Marine pages) has no 40kdc record to
+  base it on — needs a datasheet upstream. Local additions (Blood Angels
+  Chaplain with Jump Pack, Deathwatch Support Beacon Angelis) should also land
+  upstream with real datasheet data.
 - [ ] CI job running the scripts/test-*.js suite (no CI set up yet)
 
 ## Decisions

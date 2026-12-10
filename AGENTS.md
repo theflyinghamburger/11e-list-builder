@@ -34,7 +34,10 @@ No lint, typecheck, or test framework configured.
 - `src/data/mfm-overrides.json` — generated, do not hand-edit. Official values
   that differ from the package, keyed by owning faction id → record id
   (`units` tiers, `allied` host tables, `wargear` `unit/item`, `enhancements`,
-  `detachments` DP).
+  `detachments` DP), plus `additions`: MFM entries the dataset lacks, cloned
+  from the closest 40kdc record (stats/weapons/abilities/composition) and given
+  the MFM name, UUID, points and leader targets. The adapter inserts them into
+  the package's collection indexes (`applyMfmAdditions`).
 - `scripts/fetch-mfm.js` + `scripts/lib/rsc.js` — MFM scraper. Fetches each
   faction page as a Next.js RSC flight stream (`RSC: 1` header) and matches
   rows to dataset records by the site's UUIDs (records' `external_refs`
@@ -66,7 +69,8 @@ Factions, units, detachments, enhancements, stratagems and datasheets come
 from the embedded 40kdc dataset. Points are the exception: when GW publishes a
 new MFM, run `node scripts/fetch-mfm.js`, then the `scripts/test-*.js` suite
 (price-literal assertions follow the official values), and commit the
-regenerated `src/data/mfm-overrides.json`. After bumping the package, re-run
+regenerated `src/data/mfm-overrides.json`. Entries with no 40kdc base record
+are reported as "unmatched" and skipped. After bumping the package, re-run
 the scraper so overrides shrink to what upstream still lacks. Missing
 units/detachments (reported as "unmatched" by the scraper) and other data
 problems are fixed upstream at https://github.com/wn-mitch/40kdc-data. Rules

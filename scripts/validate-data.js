@@ -32,8 +32,14 @@ assert.equal(
 
 // Every MFM override (src/data/mfm-overrides.json) must land on a record; a
 // miss means an id changed upstream — re-run scripts/fetch-mfm.js.
-const { unappliedOverrides, pointsSource } = loadedModule();
+const { unappliedOverrides, pointsSource, addedRecords, getUnitView } = loadedModule();
 assert.deepEqual(unappliedOverrides, [], `unapplied MFM overrides:\n  ${unappliedOverrides.join('\n  ')}`);
+// MFM additions (records cloned from a 40kdc base) must insert; a skip means
+// the base vanished or upstream now ships the record — re-run the scraper.
+assert.deepEqual(addedRecords.skipped, [], `skipped MFM additions: ${addedRecords.skipped.join(', ')}`);
+for (const id of addedRecords.units) {
+  assert.ok(keys.some((k) => getUnitView(k, id)), `added unit ${id} is in some army roster`);
+}
 
 console.log(`points: MFM overrides from ${pointsSource.fetchedAt}`);
 console.log(`validate-data: ok (${keys.length} factions, ${totalUnits} units, ${totalDets} detachments)`);

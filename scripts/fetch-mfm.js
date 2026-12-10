@@ -122,7 +122,7 @@ function parsePage(flight) {
   for (const card of cards) {
     const [header, ...body] = card.children.filter(isNode);
     const headerSpans = leafTexts(header);
-    const dp = headerSpans.map((s) => s.match(/^(\d+)\s*DP$/)).find(Boolean);
+    const dp = headerSpans.map((s) => s.match(/^(\d+)\s*DP\b/)).find(Boolean);
     const name = (headerSpans[0] || text(header)).replace(/[▼▲]/g, '').trim();
     if (dp) {
       const det = { uuid: card.key, name, dp: parseInt(dp[1], 10), enhancements: [] };
@@ -141,7 +141,10 @@ function parsePage(flight) {
     for (const group of body) {
       const head = text(group.children.find(isNode) || '').trim().toUpperCase();
       const lis = [...walk(group)].filter((x) => x.type === 'li');
-      if (head.includes('WARGEAR')) {
+      if (head === 'LEADER') {
+        unit.leaderOf = leafTexts(group).filter((t) => t && t !== 'LEADER')
+          .flatMap((t) => t.split(',')).map((t) => t.trim()).filter(Boolean);
+      } else if (head.includes('WARGEAR')) {
         for (const li of lis) {
           const spans = leafTexts(li);
           const pts = parsePts(spans.at(-1));
@@ -230,11 +233,81 @@ function mergeTiers(table, site) {
   });
 }
 
+// --- additions: MFM entries the dataset lacks ----------------------------------
+//
+// A new record is cloned from the closest 40kdc record (stats, weapons,
+// abilities, composition come from it) and then given the MFM name, UUID,
+// points and leader targets. E.g. "Blood Angels Chaplain with Jump Pack" is
+// based on the generic Chaplain with Jump Pack.
+
+const slugify = (s) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+// Units a faction's army can field: its own plus its parent's (chapters).
+function familyUnits(factionId) {
+  const pid = rawOf(factions.find(factionId))?.parent_faction_id;
+  return [...units].filter((u) => [factionId, pid].includes(factionOf(u)));
+}
+
+function unitAddition(u, factionId) {
+  const fac = factions.find(factionId);
+  const prefix = normName(fac?.name ?? '');
+  let n = normName(u.name);
+  if (prefix && n.startsWith(prefix) && n !== prefix) n = n.slice(prefix.length);
+  const pool = familyUnits(factionId);
+  const base = pick(pool.filter((x) => normName(x.name) === n), factionId);
+  if (!base) return null;
+  const braw = rawOf(base);
+  const owner = factionOf(base);
+  const name = n === normName(u.name) ? base.name : `${fac.name} ${base.name}`;
+  const id = slugify(name);
+  const leaderOf = (u.leaderOf ?? []).map((ln) => pick(pool.filter((x) => normName(x.name) === normName(ln)), factionId)?.id)
+    .filter(Boolean);
+  return {
+    id,
+    name,
+    faction_id: owner,
+    // Chapter variant of a parent datasheet carries the chapter's keywords so
+    // the roster rules list it for that chapter only.
+    faction_keywords: owner === factionId ? braw.faction_keywords : rawOf(fac).keywords.filter((k) => k !== 'Imperium'),
+    mfm: u.uuid,
+    base: { faction_id: owner, id: base.id },
+    points: mergeTiers([], u.tiers),
+    leaderOf: [...new Set(leaderOf)],
+  };
+}
+
+// Root faction and every faction under it (adeptus-astartes + chapters).
+function factionFamily(factionId) {
+  const root = rawOf(factions.find(factionId))?.parent_faction_id ?? factionId;
+  const ids = new Set([root, ...[...factions].filter((f) => rawOf(f).parent_faction_id === root).map((f) => f.id)]);
+  return { root, ids };
+}
+
+function enhancementAddition(e, det) {
+  const cands = [...enhancements].filter((x) => normName(x.name) === normName(e.name));
+  const detFaction = new Map([...detachments].map((d) => [d.id, d.faction_id]));
+  const { root, ids } = factionFamily(det.faction_id);
+  const base = cands.find((x) => ids.has(detFaction.get(x.detachment_id))) ?? cands[0];
+  if (!base) return null;
+  // Detachment ids are shared across a family's factions and enhancements
+  // attach by detachment_id, so one record serves every chapter.
+  return {
+    id: slugify(`${e.name}-${det.id}-${root}`),
+    name: base.name,
+    detachment_id: det.id,
+    cost: e.pts,
+    mfm: e.uuid,
+    base: base.id,
+  };
+}
+
 // Overrides are keyed by faction id then record id, because record ids repeat
 // across factions (see mfmIndex).
 function diffPages(pages) {
-  const out = { units: {}, allied: {}, wargear: {}, enhancements: {}, detachments: {} };
-  const report = { unmatched: [], restructured: [], changes: 0 };
+  const out = { units: {}, allied: {}, wargear: {}, enhancements: {}, detachments: {}, additions: { units: [], enhancements: [] } };
+  const report = { unmatched: [], restructured: [], added: [], changes: 0 };
+  const addedUuids = new Set();
   const set = (bucket, fid, id, v) => { (out[bucket][fid] ??= {})[id] = v; report.changes++; };
   const seenDet = new Set();
   const seenEnh = new Set(); // enhancement ids are unique; chapter pages repeat them
@@ -251,7 +324,19 @@ function diffPages(pages) {
         const cands = [...units].filter((x) => normName(x.name) === normName(u.name));
         rec = pick(cands, factionId);
       }
-      if (!rec) { report.unmatched.push(`${slug}: unit ${u.name} (${u.uuid})`); continue; }
+      if (!rec) {
+        if (addedUuids.has(u.uuid)) continue;
+        const add = unitAddition(u, factionId);
+        if (add) {
+          addedUuids.add(u.uuid);
+          out.additions.units.push(add);
+          report.added.push(`${slug}: unit ${add.name} (from ${add.base.faction_id}/${add.base.id})`);
+        } else {
+          addedUuids.add(u.uuid);
+          report.unmatched.push(`${slug}: unit ${u.name} (${u.uuid}) — no 40kdc base record`);
+        }
+        continue;
+      }
       if (!u.tiers.length) { report.unmatched.push(`${slug}: unit ${u.name}: no tiers parsed`); continue; }
       const raw = rawOf(rec);
       const owner = factionOf(rec);
@@ -298,7 +383,16 @@ function diffPages(pages) {
       for (const e of d.enhancements) {
         const enh = pick(enhByMfm.get(e.uuid)?.filter((x) => x.detachment_id === det.id), factionId)
           ?? [...enhancements].find((x) => x.detachment_id === det.id && normName(x.name) === normName(e.name));
-        if (!enh) { report.unmatched.push(`${slug}: enhancement ${d.name} / ${e.name}`); continue; }
+        if (!enh) {
+          if (addedUuids.has(e.uuid)) continue;
+          const add = enhancementAddition(e, det);
+          if (add) {
+            addedUuids.add(e.uuid);
+            out.additions.enhancements.push(add);
+            report.added.push(`${slug}: enhancement ${d.name} / ${add.name} (from ${add.base})`);
+          } else report.unmatched.push(`${slug}: enhancement ${d.name} / ${e.name} — no 40kdc base record`);
+          continue;
+        }
         if (seenEnh.has(enh.id)) continue;
         seenEnh.add(enh.id);
         if ((enh.cost ?? 0) !== e.pts) set('enhancements', det.faction_id, enh.id, e.pts);
@@ -361,6 +455,11 @@ async function main() {
   const versions = { ...(prev?.versions ?? {}) };
   for (const p of pages) versions[p.factionId] = p.page.version;
   const sortKeys = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
+  // Additions are keyed by MFM UUID; a partial run replaces those it re-scraped.
+  const mergeAdditions = (old = [], fresh) => {
+    const ids = new Set(fresh.map((a) => a.mfm));
+    return [...old.filter((a) => !ids.has(a.mfm)), ...fresh].sort((a, b) => a.id.localeCompare(b.id));
+  };
   // Partial runs: replace only the scraped factions' entries.
   const scraped = new Set(pages.map((p) => p.factionId));
   const merge = (k) => {
@@ -379,12 +478,17 @@ async function main() {
     wargear: merge('wargear'),
     enhancements: merge('enhancements'),
     detachments: merge('detachments'),
+    additions: {
+      units: mergeAdditions(prev?.additions?.units, out.additions.units),
+      enhancements: mergeAdditions(prev?.additions?.enhancements, out.additions.enhancements),
+    },
   };
 
   const count = (k) => Object.values(out[k]).reduce((a, v) => a + Object.keys(v).length, 0);
   console.error(`\nchanges vs dataset: units ${count('units')}, allied ${count('allied')},` +
-    ` wargear ${count('wargear')}, enhancements ${count('enhancements')}, detachments ${count('detachments')}`);
-  for (const [label, list] of [['restructured tiers', report.restructured], ['unmatched (not in dataset)', report.unmatched]]) {
+    ` wargear ${count('wargear')}, enhancements ${count('enhancements')}, detachments ${count('detachments')},` +
+    ` additions ${out.additions.units.length + out.additions.enhancements.length}`);
+  for (const [label, list] of [['restructured tiers', report.restructured], ['added from a 40kdc base', report.added], ['unmatched (skipped)', report.unmatched]]) {
     if (!list.length) continue;
     console.error(`\n${label} (${list.length}):`);
     for (const l of list) console.error(`  ${l}`);

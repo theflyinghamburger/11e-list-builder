@@ -1,6 +1,6 @@
 {
   "source": "https://40k-rules.warhammer-community.com/en",
-  "fetchedAt": "2026-12-10T07:44:14.384Z",
+  "fetchedAt": "2026-12-10T07:50:27.305Z",
   "datasetVersion": "1.5.5",
   "versions": {
     "adepta-sororitas": "v1.7",
@@ -4019,8 +4019,67 @@
     "thousand-sons": {
       "curse-of-life-ritual-of-regeneration-thousand-sons": 30,
       "diabolic-savant-changehost-of-deceit-thousand-sons": 15,
-      "lord-of-forbidden-lore-grand-coven-thousand-sons": 15
+      "lord-of-forbidden-lore-grand-coven-thousand-sons": 15,
+      "stave-abominus-rubricae-phalanx-thousand-sons": 15
     }
   },
-  "detachments": {}
+  "detachments": {
+    "chaos-space-marines": {
+      "creations-of-bile": 2,
+      "hurons-marauders": 2,
+      "renegade-raiders": 2
+    },
+    "drukhari": {
+      "reapers-wager": 2
+    },
+    "imperial-knights": {
+      "questoris-companions": 2
+    },
+    "thousand-sons": {
+      "hexwarp-thrallband": 2,
+      "rubricae-phalanx": 2
+    },
+    "tyranids": {
+      "unending-swarm": 1
+    }
+  },
+  "additions": {
+    "units": [
+      {
+        "id": "blood-angels-chaplain-with-jump-pack",
+        "name": "Blood Angels Chaplain with Jump Pack",
+        "faction_id": "adeptus-astartes",
+        "faction_keywords": [
+          "Adeptus Astartes",
+          "Blood Angels"
+        ],
+        "mfm": "3418df54-ee09-4eb6-975f-01a52c7beec2",
+        "base": {
+          "faction_id": "adeptus-astartes",
+          "id": "chaplain-with-jump-pack"
+        },
+        "points": [
+          {
+            "models": 1,
+            "cost": 75
+          }
+        ],
+        "leaderOf": [
+          "assault-intercessors-with-jump-packs",
+          "death-company-marines-with-jump-packs",
+          "vanguard-veteran-squad-with-jump-packs"
+        ]
+      }
+    ],
+    "enhancements": [
+      {
+        "id": "beacon-angelis-deathwatch-support-adeptus-astartes",
+        "name": "Beacon Angelis",
+        "detachment_id": "deathwatch-support",
+        "cost": 25,
+        "mfm": "ddb6a0cd-2abb-4566-b783-80246c7f9b5b",
+        "base": "beacon-angelis-black-spear-task-force-deathwatch"
+      }
+    ]
+  }
 }
