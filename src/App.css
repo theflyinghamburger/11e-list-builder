@@ -764,17 +764,44 @@ body {
   font-size: 0.8rem;
 }
 
-.wargear-row input[type="range"] {
-  flex: 1;
-  accent-color: var(--gold);
+.wargear-row .step-btn {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 2px 8px;
+  border: 1px solid var(--bronze);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.wargear-row .step-btn:hover:not(:disabled) { border-color: var(--bronze-light); }
+.wargear-row .step-btn:disabled { opacity: 0.35; cursor: default; }
+
+.step-count {
+  min-width: 20px;
+  text-align: center;
+  color: var(--gold);
+}
+
+.wargear-required {
+  opacity: 0.75;
+  font-size: 0.72rem;
 }
 
 .add-footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 6px;
   padding-top: 8px;
   border-top: 1px solid var(--bronze-border);
+}
+
+.loadout-violations {
+  flex-basis: 100%;
+  order: 3;
+  font-size: 0.75rem;
+  color: #d98f8f;
 }
 
 .total-cost {
