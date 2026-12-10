@@ -238,7 +238,7 @@ function DsProfileTable({ p }) {
           <tr key={i}>
             <td className="ps-weapon-name">{r.name}</td>
             {headers.map((h) => (
-              <td key={h}>{r[h.toLowerCase()] ?? '—'}</td>
+              <td key={h} className={h === 'KEYWORDS' ? 'ps-weapon-kw' : undefined}>{r[h.toLowerCase()] ?? '—'}</td>
             ))}
           </tr>
         ))}
