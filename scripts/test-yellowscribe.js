@@ -58,8 +58,8 @@ const mSku = migrateLegacyArmy({
 });
 assert.deepEqual(mSku.migrationWarnings, [], 'case-drifted wargear resolves cleanly');
 assert.equal(mSku.units[0].wargear['ferrumite-cannon'], 1, 'wargear mapped to item id');
-assert.equal(getUnitPoints('adeptus-mechanicus', mSku.units[0].unitId, 1, 1, mSku.units[0].wargear), 170, '160 base + 10 surcharge');
-assert.equal(getUnitPoints('adeptus-mechanicus', mSku.units[0].unitId, 1, 1, { 'ferrumite-cannon': 3 }), 190, 'count still multiplies');
+assert.equal(getUnitPoints('adeptus-mechanicus', mSku.units[0].unitId, 1, 1, mSku.units[0].wargear), 180, '170 base + 10 surcharge');
+assert.equal(getUnitPoints('adeptus-mechanicus', mSku.units[0].unitId, 1, 1, { 'ferrumite-cannon': 3 }), 200, 'count still multiplies');
 
 // 5. Real New Recruit .ros fixture (chaos daemons, Blood Legion): bytes -> roster -> v2 army
 const daemonsRoster = importRosterFile(fixture('daemons.ros')).roster;

@@ -41,8 +41,8 @@ if (wgUnit) {
 // 4. Faction-scoped lookup: same unit name, different factions, different prices
 const ffWe = resolveUnit('world-eaters', 'Forgefiend');
 assert.ok(ffWe, 'Forgefiend resolves in world-eaters');
-assert.equal(unitPoints(ffWe, 1, 1), 140, 'world-eaters Forgefiend 1st copy');
-assert.equal(unitPoints(ffWe, 1, 3), 155, 'world-eaters Forgefiend 3rd+ copy');
+assert.equal(unitPoints(ffWe, 1, 1), 150, 'world-eaters Forgefiend 1st copy');
+assert.equal(unitPoints(ffWe, 1, 3), 165, 'world-eaters Forgefiend 3rd+ copy');
 const ffCs = resolveUnit('chaos-space-marines', 'Forgefiend');
 assert.ok(ffCs, 'chaos-space-marines Forgefiend resolves');
 // NOTE: unit ids are faction-scoped, not global — both copies are id "forgefiend";
