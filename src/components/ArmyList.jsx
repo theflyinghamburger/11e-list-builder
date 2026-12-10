@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { unzipSync } from 'fflate';
 import { getData } from '../data';
-import { getUnitPoints, normName } from '../utils/costs';
+import { getUnitPoints, getEnhancementPoints, normName } from '../utils/costs';
 import { validateArmy } from '../utils/validate';
 import { PROXY, armyToRozs, rosToArmy, getYellowScribeCode, armyFromCode } from '../utils/yellowscribe';
 
@@ -32,7 +32,7 @@ export default function ArmyList({ data, army, onRemoveUnit, onLoadArmy, onSetNa
 
   const exportRozs = () => {
     onSetName(name);
-    downloadBytes(armyToRozs({ ...army, name: name || army.name || '' }), `${slug}.rosz`, 'application/rosz');
+    downloadBytes(armyToRozs({ ...army, name: name || army.name || '' }, getData), `${slug}.rosz`, 'application/rosz');
   };
 
   // Shared by .ros/.rosz file import and import-by-code; flags wargear whose
@@ -55,19 +55,14 @@ export default function ArmyList({ data, army, onRemoveUnit, onLoadArmy, onSetNa
 
   const tierCount = {};
   const totalPoints = army.units.reduce((sum, u) => {
-    tierCount[u.unitName] = (tierCount[u.unitName] || 0) + 1;
-    const unitData = data.units.find((d) => d.name === u.unitName);
-    return unitData ? sum + getUnitPoints(unitData, u.modelCount, tierCount[u.unitName], u.wargear) : sum;
+    tierCount[u.unitId] = (tierCount[u.unitId] || 0) + 1;
+    return sum + getUnitPoints(army.faction, u.unitId, u.modelCount, tierCount[u.unitId], u.wargear);
   }, 0);
   const isOver = totalPoints > army.pointLimit;
   const issues = validateArmy(army, data);
   const issueIds = new Set(issues.map((i) => i.unitId));
 
-  const detPts = (army.detachments || []).reduce((sum, det) => {
-    const detData = data.detachments.find((d) => d.name === det.name);
-    if (!detData) return sum;
-    return sum + detData.enhancements.filter((e) => det.enhancements?.includes(e.name)).reduce((s, e) => s + e.pts, 0);
-  }, 0);
+  const detPts = getEnhancementPoints(data, army.detachments);
   const grandTotal = totalPoints + detPts;
 
   return (
@@ -226,16 +221,18 @@ export default function ArmyList({ data, army, onRemoveUnit, onLoadArmy, onSetNa
       {(army.detachments || []).length > 0 && (
         <div className="detachment-info">
           {(army.detachments || []).map((det) => {
-            const detData = data.detachments.find((d) => d.name === det.name);
+            const detData = data.detachments.find((d) => d.id === det.detachmentId);
             if (!detData) return null;
             return (
-              <div key={det.name} className="det-entry">
-                <strong>{det.name}</strong>
+              <div key={det.detachmentId} className="det-entry">
+                <strong>{detData.name}</strong>
                 <span>DP: {detData.dpCost}</span>
-                {det.enhancements?.length > 0 && (
+                {det.enhancementIds?.length > 0 && (
                   <div className="det-enhancements">
-                    {det.enhancements.map((e) => (
-                      <span key={e} className="enh-tag">{e}</span>
+                    {det.enhancementIds.map((id) => (
+                      <span key={id} className="enh-tag">
+                        {detData.enhancements.find((e) => e.id === id)?.name ?? id}
+                      </span>
                     ))}
                   </div>
                 )}
@@ -256,15 +253,16 @@ export default function ArmyList({ data, army, onRemoveUnit, onLoadArmy, onSetNa
         </thead>
         <tbody>
           {army.units.map((unit) => {
-            const ordinal = army.units.filter((x) => x.unitName === unit.unitName).indexOf(unit) + 1;
-            const unitData = data.units.find((u) => u.name === unit.unitName);
-            const pts = unitData ? getUnitPoints(unitData, unit.modelCount, ordinal, unit.wargear) : 0;
+            const ordinal = army.units.filter((x) => x.unitId === unit.unitId).indexOf(unit) + 1;
+            const unitData = data.units.find((u) => u.unitId === unit.unitId);
+            const pts = getUnitPoints(army.faction, unit.unitId, unit.modelCount, ordinal, unit.wargear);
             const split = unitData?.tiered?.split ?? 2;
             const ord = (n) => (n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
             const tierLabel = unitData?.tiered && ordinal > split ? ` (${split + 1}${ord(split + 1)}+)` : '';
+            const wgName = (id) => unitData?.wargearOptions?.find((w) => w.itemId === id)?.name ?? id;
 
 return (
-               <tr key={unit.id} className={`${isOver ? 'over-budget' : ''} ${issueIds.has(unit.id) ? 'orphaned' : ''}`}>
+              <tr key={unit.id} className={`${isOver ? 'over-budget' : ''} ${issueIds.has(unit.id) ? 'orphaned' : ''}`}>
                 <td>
                   {unit.unitName}
                   <button
@@ -278,9 +276,9 @@ return (
                   {unit.wargear &&
                     Object.entries(unit.wargear)
                       .filter(([, c]) => c > 0)
-                      .map(([name, count]) => (
-                        <div key={name} className="wargear-detail">
-                          {name} x{count}
+                      .map(([id, count]) => (
+                        <div key={id} className="wargear-detail">
+                          {wgName(id)} x{count}
                         </div>
                       ))}
                 </td>

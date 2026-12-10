@@ -29,27 +29,39 @@ export function factionKeyFromName(name) {
 const esc = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export function armyToRos(army) {
+export function armyToRos(army, getData) {
   const list = army.units || [];
   const firstIdx = list.findIndex((u) => u.modelCount > 0);
   const detachments = army.detachments || [];
+  // v2 state references units/detachments/enhancements/wargear by 40kdc id;
+  // New Recruit wants display names. Without getData (node tests, legacy
+  // name-keyed armies) ids pass through unchanged.
+  const fac = getData ? getData(army.faction) : null;
+  const detName = (d) => fac?.detachments?.find((x) => x.id === d.detachmentId)?.name ?? d.name;
+  const enhName = (d, e) => {
+    // e is either a 40kdc enhancement id (v2) or a legacy display name.
+    const byId = fac?.detachments?.find((x) => x.id === d.detachmentId)?.enhancements?.find((x) => x.id === e);
+    return byId?.name ?? e;
+  };
+  const wgName = (u, id) =>
+    fac?.units?.find((x) => x.unitId === u.unitId)?.wargearOptions?.find((w) => w.itemId === id)?.name ?? id;
   const detSel = detachments.length
     ? `    <selection type="upgrade" name="Detachment" number="1">\n      <selections>\n${detachments
-        .map((d) => `        <selection type="upgrade" name="${esc(d.name)}" number="1" group="Detachments"/>`)
+        .map((d) => `        <selection type="upgrade" name="${esc(detName(d))}" number="1" group="Detachments"/>`)
         .join('\n')}\n      </selections>\n    </selection>\n`
     : '';
   const units = list
     .map((u, i) => {
       // ponytail: enhancements aren't tracked per unit, NR just needs them somewhere pickable
       const enhs = i === firstIdx
-        ? detachments.flatMap((d) => (d.enhancements || []).map((e) =>
-            `          <selection type="upgrade" name="${esc(e)}" number="1" group="Enhancements::${esc(d.name)} Enhancements"/>`))
+        ? detachments.flatMap((d) => (d.enhancementIds || d.enhancements || []).map((e) =>
+            `          <selection type="upgrade" name="${esc(enhName(d, e))}" number="1" group="Enhancements::${esc(detName(d))} Enhancements"/>`))
         : [];
       const upgrades = [
         ...Object.entries(u.wargear || {})
           .filter(([, count]) => count > 0)
-          .map(([name, count]) =>
-            `          <selection type="upgrade" name="${esc(name)}" number="${count}" group="Wargear"/>`),
+          .map(([id, count]) =>
+            `          <selection type="upgrade" name="${esc(wgName(u, id))}" number="${count}" group="Wargear"/>`),
         ...enhs,
       ].join('\n');
       let models = '';
@@ -62,8 +74,8 @@ export function armyToRos(army) {
   return `<roster gameSystemId="${SYSTEM_ID_11E}">\n  <forces>\n    <force name="${esc(army.name || '')}">\n      <selections>\n${detSel}${units}\n      </selections>\n    </force>\n  </forces>\n</roster>\n`;
 }
 
-export function armyToRozs(army) {
-  return zipSync({ 'army.ros': new TextEncoder().encode(armyToRos(army)) });
+export function armyToRozs(army, getData) {
+  return zipSync({ 'army.ros': new TextEncoder().encode(armyToRos(army, getData)) });
 }
 
 // ponytail: getData is injected (factionKey -> faction data) so this module stays loadable in node scripts,

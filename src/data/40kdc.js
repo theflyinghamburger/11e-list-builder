@@ -16,9 +16,14 @@
 import {
   dataset, units, factions, detachments, enhancements, stratagems,
   weapons, wargear, abilities,
-  baseUnitPoints, wargearPoints,
+  baseUnitPoints, wargearPoints, checkRoster,
 } from '@alpaca-software/40kdc-data';
 import { normName } from '../utils/costs.js';
+
+// Re-exported so main-bundle code (validate.js) reaches the package through
+// the lazy chunk instead of statically importing it — a static import here
+// would collapse the dataset chunk back into the main bundle.
+export { dataset, checkRoster };
 
 // Repo faction key → 40kdc faction id (saved armies may still carry old keys).
 export const LEGACY_FACTION_KEYS = {
@@ -160,13 +165,16 @@ function itemName(itemId, factionId) {
 }
 
 function unitLegacy(u) {
-  const points = (u.points ?? []).filter((t) => t.models != null && t.cost != null);
+  // The unit view exposes points/weapons/etc. as getters but NOT wargear_costs;
+  // read the raw record for pricing fields.
+  const raw = rawOf(u);
+  const points = (raw.points ?? []).filter((t) => t.models != null && t.cost != null);
   const firstBand = points.filter((t) => t.unit_count_min == null || t.unit_count_min <= 1);
   const out = {
     name: u.name,
     unitId: u.id,
     modelOptions: dedupeByCount(firstBand),
-    wargearOptions: (u.wargear_costs ?? []).map((wc) => ({
+    wargearOptions: (raw.wargear_costs ?? []).map((wc) => ({
       itemId: wc.item_id,
       name: itemName(wc.item_id, u.faction?.id),
       costPerModel: wc.cost,
@@ -239,6 +247,13 @@ function matchLoose(records, name, nameOf, loose = true) {
 
 export function resolveUnit(factionKey, nameOrId, loose = true) {
   return matchLoose(rosterUnits(factionScope(factionKey)), nameOrId, (u) => u.name, loose);
+}
+
+// Exact-id lookup within the army roster (no leniency) — for pricing v2
+// state entries that already carry unitIds.
+export function getUnitView(factionKey, unitId) {
+  if (!unitId) return null;
+  return rosterUnits(factionScope(factionKey)).find((u) => u.id === unitId) ?? null;
 }
 
 export function resolveDetachment(factionKey, name, loose = true) {

@@ -53,21 +53,21 @@ export default function DetachmentSelector({ data, detachments, pointLimit, rule
     detBlock?.enhancements.find((e) => matchName(norm(e.name), norm(name))) || null;
 
   const currentDp = detachments.reduce((s, d) => {
-    const det = data.detachments.find((x) => x.name === d.name);
+    const det = data.detachments.find((x) => x.id === d.detachmentId);
     return s + (det?.dpCost || 0);
   }, 0);
 
   const handleAdd = (detData) => {
     if (currentDp + detData.dpCost > budget) return;
-    onAddDetachment({ name: detData.name, enhancements: [] });
+    onAddDetachment({ detachmentId: detData.id, enhancementIds: [] });
   };
 
-  const toggleEnhancement = (detName, enhName) => {
-    const current = detachments.find((d) => d.name === detName)?.enhancements || [];
-    const next = current.includes(enhName)
-      ? current.filter((e) => e !== enhName)
-      : [...current, enhName];
-    onUpdateEnhancements(detName, next);
+  const toggleEnhancement = (detachmentId, enhId) => {
+    const current = detachments.find((d) => d.detachmentId === detachmentId)?.enhancementIds || [];
+    const next = current.includes(enhId)
+      ? current.filter((e) => e !== enhId)
+      : [...current, enhId];
+    onUpdateEnhancements(detachmentId, next);
   };
 
   const canAddMore = currentDp < budget;
@@ -101,51 +101,51 @@ export default function DetachmentSelector({ data, detachments, pointLimit, rule
       {detachments.length > 0 && (
         <div className="det-selected-list">
           {detachments.map((det) => {
-            const detData = data.detachments.find((d) => d.name === det.name);
+            const detData = data.detachments.find((d) => d.id === det.detachmentId);
             if (!detData) return null;
-            const detBlock = findDetBlock(det.name);
+            const detBlock = findDetBlock(detData.name);
             const hasRules =
               detBlock &&
               (detBlock.rules.some((r) => r.name || r.text) ||
                 detBlock.stratagems.length > 0 ||
                 detBlock.errata.length > 0);
-            const rulesOpen = openRules === det.name;
-            const enhTotal = detData.enhancements.filter((e) => det.enhancements.includes(e.name)).reduce((s, e) => s + e.pts, 0);
-            const isExpanded = expandedEnh === det.name;
+            const rulesOpen = openRules === det.detachmentId;
+            const enhTotal = detData.enhancements.filter((e) => det.enhancementIds?.includes(e.id)).reduce((s, e) => s + e.pts, 0);
+            const isExpanded = expandedEnh === det.detachmentId;
 
             return (
-              <div key={det.name} className="det-selected-block">
+              <div key={det.detachmentId} className="det-selected-block">
                 <div className="det-selected-row">
                   <div className="det-selected-info">
-                    <strong>{det.name}</strong>
+                    <strong>{detData.name}</strong>
                     <span className="det-meta-inline">
                       <span className="dp-badge">DP {detData.dpCost}</span>
                       {enhTotal > 0 && <span className="enh-pts">+{enhTotal} pts</span>}
                     </span>
                   </div>
-                  <button className="remove-det-btn" onClick={() => onRemoveDetachment(det.name)}>&times;</button>
+                  <button className="remove-det-btn" onClick={() => onRemoveDetachment(det.detachmentId)}>&times;</button>
                 </div>
 
                 {detData.enhancements.length > 0 && (
                   <div className="enhancements-section">
-                    <h4 onClick={() => setExpandedEnh(isExpanded ? null : det.name)} className="enh-toggle">
+                    <h4 onClick={() => setExpandedEnh(isExpanded ? null : det.detachmentId)} className="enh-toggle">
                       Enhancements {isExpanded ? '\u25B2' : '\u25BC'}
                     </h4>
                     {isExpanded && (
                       <div className="enh-list">
                         {detData.enhancements.map((enh) => {
-                          const active = det.enhancements.includes(enh.name);
+                          const active = det.enhancementIds?.includes(enh.id);
                           const enhInfo = findEnh(detBlock, enh.name);
                           return (
                             <label
-                              key={enh.name}
+                              key={enh.id}
                               className={`enh-item ${active ? 'active' : ''}`}
                               title={enhInfo ? (enhInfo.flavor ? enhInfo.flavor + '\n\n' : '') + enhInfo.text : undefined}
                             >
                               <input
                                 type="checkbox"
                                 checked={active}
-                                onChange={() => toggleEnhancement(det.name, enh.name)}
+                                onChange={() => toggleEnhancement(det.detachmentId, enh.id)}
                               />
                               <span className="enh-name">{enh.name}</span>
                               <span className="enh-cost">+{enh.pts} pts</span>
@@ -160,7 +160,7 @@ export default function DetachmentSelector({ data, detachments, pointLimit, rule
                 {hasRules && (
                   <div className="det-rules-section">
                     <h4
-                      onClick={() => setOpenRules(rulesOpen ? null : det.name)}
+                      onClick={() => setOpenRules(rulesOpen ? null : det.detachmentId)}
                       className="enh-toggle"
                     >
                       Rules &amp; Stratagems {rulesOpen ? '\u25B2' : '\u25BC'}
@@ -197,7 +197,7 @@ export default function DetachmentSelector({ data, detachments, pointLimit, rule
           {!canAddMore && <div className="dp-limit-msg">DP limit reached ({currentDp}/{budget})</div>}
           <div className="det-list">
             {data.detachments
-              .filter((d) => !detachments.some((sel) => sel.name === d.name))
+              .filter((d) => !detachments.some((sel) => sel.detachmentId === d.id))
               .map((det) => {
                 const wouldExceed = currentDp + det.dpCost > budget;
                 return (
