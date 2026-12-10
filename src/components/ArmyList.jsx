@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
-import { getData } from '../data';
-import { getUnitPoints, getEnhancementPoints } from '../utils/costs';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { getData, loadoutChanges } from '../data';
+import { getUnitPoints, getEnhancementPoints, assignedEnhancements } from '../utils/costs';
 import { validateArmy } from '../utils/validate';
 import { armyToRosz, importRosterFile, importRosterJson, rosterToArmy, getYellowScribeCode } from '../utils/roster';
 import { PROXY, armyFromCode } from '../utils/yellowscribe';
+import UnitConfigurator from './UnitConfigurator';
 
-export default function ArmyList({ data, army, onRemoveUnit, onLoadArmy, onSetName, onShowDatasheet }) {
+export default function ArmyList({ data, army, onRemoveUnit, onUpdateUnit, onDismissNotices, onLoadArmy, onSetName, onShowDatasheet }) {
+  const [editingId, setEditingId] = useState(null);
   const fileInputRef = useRef(null);
   const [name, setName] = useState(army.name || '');
   const prevNameRef = useRef(army.name);
@@ -58,7 +60,8 @@ export default function ArmyList({ data, army, onRemoveUnit, onLoadArmy, onSetNa
   const issues = validateArmy(army, data);
   const issueIds = new Set(issues.map((i) => i.unitId));
 
-  const detPts = getEnhancementPoints(data, army.detachments);
+  const detPts = getEnhancementPoints(data, army);
+  const enhByUnit = new Map(assignedEnhancements(data, army).map((e) => [e.unit.id, e]));
   const grandTotal = totalPoints + detPts;
 
   return (
@@ -221,11 +224,11 @@ export default function ArmyList({ data, army, onRemoveUnit, onLoadArmy, onSetNa
               <div key={det.detachmentId} className="det-entry">
                 <strong>{detData.name}</strong>
                 <span>DP: {detData.dpCost}</span>
-                {det.enhancementIds?.length > 0 && (
+                {[...enhByUnit.values()].some((e) => e.detachmentId === det.detachmentId) && (
                   <div className="det-enhancements">
-                    {det.enhancementIds.map((id) => (
-                      <span key={id} className="enh-tag">
-                        {detData.enhancements.find((e) => e.id === id)?.name ?? id}
+                    {[...enhByUnit.values()].filter((e) => e.detachmentId === det.detachmentId).map((e) => (
+                      <span key={e.unit.id} className="enh-tag">
+                        {e.name} → {e.unit.unitName}
                       </span>
                     ))}
                   </div>
@@ -253,10 +256,12 @@ export default function ArmyList({ data, army, onRemoveUnit, onLoadArmy, onSetNa
             const split = unitData?.tiered?.split ?? 2;
             const ord = (n) => (n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
             const tierLabel = unitData?.tiered && ordinal > split ? ` (${split + 1}${ord(split + 1)}+)` : '';
-            const wgName = (id) => unitData?.wargearOptions?.find((w) => w.itemId === id)?.name ?? id;
 
-return (
-              <tr key={unit.id} className={`${isOver ? 'over-budget' : ''} ${issueIds.has(unit.id) ? 'orphaned' : ''}`}>
+            const editing = editingId === unit.id && unitData;
+
+            return (
+              <Fragment key={unit.id}>
+              <tr className={`${isOver ? 'over-budget' : ''} ${issueIds.has(unit.id) ? 'orphaned' : ''}`}>
                 <td>
                   {unit.unitName}
                   <button
@@ -266,15 +271,31 @@ return (
                   >
                     &#9432;
                   </button>
+                  {unitData && (
+                    <button
+                      className={`edit-btn ${editing ? 'active' : ''}`}
+                      title="Edit unit"
+                      onClick={() => setEditingId(editing ? null : unit.id)}
+                    >
+                      &#9998;
+                    </button>
+                  )}
                   {tierLabel}
-                  {unit.wargear &&
-                    Object.entries(unit.wargear)
-                      .filter(([, c]) => c > 0)
-                      .map(([id, count]) => (
-                        <div key={id} className="wargear-detail">
-                          {wgName(id)} x{count}
-                        </div>
-                      ))}
+                  {unit.attachedTo && (
+                    <div className="wargear-detail">
+                      &#8627; attached to {army.units.find((u) => u.id === unit.attachedTo)?.unitName ?? '?'}
+                    </div>
+                  )}
+                  {enhByUnit.has(unit.id) && (
+                    <div className="enh-detail">
+                      &#9733; {enhByUnit.get(unit.id).name} (+{enhByUnit.get(unit.id).pts})
+                    </div>
+                  )}
+                  {loadoutChanges(army.faction, unit.unitId, unit.modelCount, unit.wargear).map((c) => (
+                    <div key={c.id} className="wargear-detail">
+                      {c.name} x{c.count}
+                    </div>
+                  ))}
                 </td>
                 <td className="col-models">
                   {unit.modelCount}
@@ -290,6 +311,26 @@ return (
                   </button>
                 </td>
               </tr>
+              {editing && (
+                <tr className="unit-edit-row">
+                  <td colSpan="4">
+                    <UnitConfigurator
+                      factionKey={army.faction}
+                      unitData={unitData}
+                      army={army}
+                      initial={unit}
+                      ordinal={ordinal}
+                      submitLabel="Save"
+                      onSubmit={(config) => {
+                        onUpdateUnit(unit.id, config);
+                        setEditingId(null);
+                      }}
+                      onCancel={() => setEditingId(null)}
+                    />
+                  </td>
+                </tr>
+              )}
+              </Fragment>
             );
           })}
         </tbody>
@@ -321,10 +362,19 @@ return (
         </div>
       )}
 
-     {issues.length > 0 && (
+      {army.notices?.length > 0 && (
         <div className="validation-issues">
-          {issues.map((issue) => (
-            <div key={issue.unitId} className="validation-issue">
+          {army.notices.map((n, i) => (
+            <div key={i} className="validation-issue">{n}</div>
+          ))}
+          <button className="model-btn" onClick={onDismissNotices}>Dismiss</button>
+        </div>
+      )}
+
+      {issues.length > 0 && (
+        <div className="validation-issues">
+          {issues.map((issue, i) => (
+            <div key={`${issue.unitId}:${issue.type}:${i}`} className="validation-issue">
               <strong>{issue.unitName}</strong> — {issue.reason}
             </div>
           ))}

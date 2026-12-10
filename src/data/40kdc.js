@@ -19,7 +19,7 @@
 import {
   dataset, units, factions, detachments, enhancements, stratagems,
   weapons, wargear, abilities,
-  baseUnitPoints, wargearPoints, checkRoster, normalizeName,
+  baseUnitPoints, wargearPoints, checkRoster, normalizeName, canTakeEnhancement,
   importBattleScribe, tryImportRoster, exportRoster,
 } from '@alpaca-software/40kdc-data';
 import { normName } from '../utils/costs.js';
@@ -441,14 +441,355 @@ export function getUnitView(factionKey, unitId) {
   return rosterUnits(factionScope(factionKey)).find((u) => u.id === unitId) ?? null;
 }
 
-// The package loadout view for a unit (base/bounds/check/candidates). The 11e
-// dataset currently carries no loadout rules for any unit (source is
-// 'wargear-options' everywhere, base/candidates empty), so callers must treat
-// every result as possibly empty and fall back gracefully.
+// The package loadout view for a unit (base/bounds/check/complete/groups).
+// loadoutOf keys its composition lookup on `unit.faction_id`, which only the
+// raw record carries — passing the unit view silently misses every MFM
+// loadout. A few units have no base at some sizes (MFM sizes vs loadout
+// rows), so callers still fall back when base()/bounds() return null.
 export function getLoadoutView(factionKey, unitId) {
   const view = getUnitView(factionKey, unitId);
   if (!view) return null;
-  return dataset.loadoutOf(view);
+  return dataset.loadoutOf(rawOf(view));
+}
+
+// Army state v3: unit.wargear is the unit's full loadout (whole-unit copies,
+// defaults included). Fill a sparse map (v2 priced extras, roster imports
+// that list only changes) out to a legal full loadout. Keys the loadout
+// doesn't know (unresolved names, kept for display) ride along untouched; an
+// uncompletable map is returned as-is so check() can report it.
+export function completeLoadout(factionKey, unitId, modelCount, wargear = {}) {
+  const loadout = getLoadoutView(factionKey, unitId);
+  const bounds = loadout?.bounds(modelCount);
+  if (!bounds?.size) return { ...wargear };
+  const known = new Map();
+  const unknown = {};
+  for (const [id, count] of Object.entries(wargear)) {
+    if (!count) continue;
+    if (bounds.has(id)) known.set(id, count);
+    else unknown[id] = count;
+  }
+  const done = loadout.complete(modelCount, known);
+  if (!done) return { ...wargear };
+  return { ...Object.fromEntries([...done.counts].filter(([, c]) => c > 0)), ...unknown };
+}
+
+// Display name for a weapon/wargear id (falls back to the id, which is also
+// how unresolved import names are kept). Scoped by the unit's own faction
+// when given — chapter armies field parent-faction units and weapons.
+export function getItemName(factionKey, itemId, unitId = null) {
+  const fid = (unitId && getUnitView(factionKey, unitId)?.faction?.id) || factionScope(factionKey).id;
+  return itemName(itemId, fid);
+}
+
+// What a full loadout adds over the out-of-the-box one: items carried in more
+// copies than base, plus unknown keys. Lists stay short ("Plasma pistol x1")
+// instead of repeating every default weapon. Without a base, every entry.
+export function loadoutChanges(factionKey, unitId, modelCount, wargear = {}) {
+  const base = unitId ? getLoadoutView(factionKey, unitId)?.base(modelCount) : null;
+  return Object.entries(wargear)
+    .map(([id, count]) => ({ id, count: base?.size ? count - (base.get(id) ?? 0) : count }))
+    .filter((c) => c.count > 0)
+    .map((c) => ({ ...c, name: getItemName(factionKey, c.id, unitId) }));
+}
+
+// --- loadout form (MFM slots) --------------------------------------------------
+//
+// The MFM loadout rules are laid out the way GW's own app builds its form:
+// each model row has slots, and every model on the row makes `picks` choices
+// per slot (a choice is a bundle of items, per model). A slot whose choices
+// include one inside the model's stock is a swap — that stock choice is the
+// default; otherwise it is an add-on whose default is "take nothing". The
+// editor stores picks as { slotKey: { choiceKey: models } } and the unit's
+// counts are the base loadout minus each taken default plus each choice.
+// Limits / uniform sets / alternate slots aren't modelled in the form;
+// loadout.check() is authoritative and reports them.
+
+const itemsKey = (items) => items.map((i) => `${i.id}:${i.count}`).sort().join(',');
+
+function loadoutRules(factionKey, unitId) {
+  const raw = rawOf(getUnitView(factionKey, unitId));
+  return raw ? dataset.compositionByUnit.get(`${raw.faction_id}::${raw.id}`)?.loadout ?? null : null;
+}
+
+// Items one model of `model` starts with (template, else stock row per model).
+function modelStock(rules, model) {
+  const t = rules.templates?.find((x) => x.model === model);
+  if (t) return new Map(t.items.map((i) => [i.id, i.count]));
+  const row = rules.stock.find((s) => s.model === model) ?? (model == null ? rules.stock.find((s) => !s.model) : null);
+  const per = new Map();
+  for (const i of row?.items ?? []) per.set(i.id, i.count / Math.max(1, row.models || 1));
+  return per;
+}
+
+const within = (items, stock) => items.every((i) => (stock.get(i.id) ?? 0) >= i.count);
+
+// The editable form for a unit at a model count, or null when the unit has no
+// MFM loadout / no base at that size (callers fall back to item steppers).
+//   rows: [{ model, models, slots: [{ key, picks, defaultKey, choices: [{ key, items, label }] }] }]
+//   base: Map of the out-of-the-box counts.
+export function getLoadoutForm(factionKey, unitId, modelCount) {
+  const rules = loadoutRules(factionKey, unitId);
+  const loadout = getLoadoutView(factionKey, unitId);
+  const base = loadout?.base(modelCount);
+  if (!rules || !base?.size) return null;
+  const fid = getUnitView(factionKey, unitId)?.faction?.id;
+  const name = (id) => itemName(id, fid);
+  const label = (items) => (items.length
+    ? items.map((i) => `${i.count > 1 ? `${i.count}× ` : ''}${name(i.id)}`).join(' + ')
+    : 'None');
+
+  // Models per row at this size: from the base assignment, or the single row.
+  const models = new Map();
+  for (const g of loadout.groups(modelCount, base) ?? []) {
+    if (g.model_name) models.set(g.model_name, (models.get(g.model_name) ?? 0) + g.count);
+  }
+  if (!models.size) models.set(rules.stock[0]?.model ?? null, modelCount);
+
+  const rows = new Map();
+  rules.slots.forEach((slot, i) => {
+    const model = slot.model ?? null;
+    const rowModels = model == null ? 1 : models.get(model) ?? 0;
+    if (!rowModels) return;
+    const stock = modelStock(rules, model);
+    // The dump repeats some bundles within a slot (Lieutenant); keep the first.
+    const seen = new Set();
+    const choices = slot.choices
+      .map((items) => ({ key: itemsKey(items), items, label: label(items) }))
+      .filter((c) => !seen.has(c.key) && seen.add(c.key));
+    // The swap default: the largest choice the model already carries.
+    const def = choices.filter((c) => c.items.length && within(c.items, stock))
+      .sort((a, b) => b.items.length - a.items.length)[0];
+    const options = def ? choices : [{ key: '', items: [], label: 'None' }, ...choices.filter((c) => c.items.length)];
+    if (options.length < 2) return; // fixed gear, nothing to pick
+    const rowKey = model ?? '';
+    if (!rows.has(rowKey)) rows.set(rowKey, { model, models: rowModels, slots: [] });
+    rows.get(rowKey).slots.push({
+      key: String(i),
+      picks: slot.picks,
+      defaultKey: def?.key ?? '',
+      choices: options,
+    });
+  });
+  return { base, rows: [...rows.values()] };
+}
+
+// Counts for a set of picks: base, then per slot each non-default choice taken
+// by k models replaces k copies of the default choice. Picks for slots or
+// choices the form doesn't have (dataset changed) are ignored; model counts
+// are clamped to the row's capacity.
+export function loadoutFromPicks(form, picks = {}) {
+  const counts = new Map(form.base);
+  const add = (items, times) => {
+    for (const i of items) counts.set(i.id, (counts.get(i.id) ?? 0) + i.count * times);
+  };
+  for (const row of form.rows) {
+    for (const slot of row.slots) {
+      const def = slot.choices.find((c) => c.key === slot.defaultKey);
+      let room = row.models * slot.picks;
+      for (const [key, k] of Object.entries(picks[slot.key] ?? {})) {
+        const choice = slot.choices.find((c) => c.key === key);
+        if (!choice || key === slot.defaultKey || !(k > 0)) continue;
+        const take = Math.min(k, room);
+        room -= take;
+        add(choice.items, take);
+        if (def) add(def.items, -take);
+      }
+    }
+  }
+  return Object.fromEntries([...counts].filter(([, c]) => c > 0));
+}
+
+// Picks clamped to a (resized) form: drops unknown slots/choices and trims
+// each slot's takes to its row's capacity, in insertion order.
+export function clampPicks(form, picks = {}) {
+  const out = {};
+  for (const row of form.rows) {
+    for (const slot of row.slots) {
+      let room = row.models * slot.picks;
+      for (const [key, k] of Object.entries(picks[slot.key] ?? {})) {
+        if (key === slot.defaultKey || !slot.choices.some((c) => c.key === key)) continue;
+        const take = Math.min(k, room);
+        if (take > 0) (out[slot.key] ??= {})[key] = take;
+        room -= take;
+      }
+    }
+  }
+  return out;
+}
+
+// Picks that reproduce `wargear` exactly (imports and pre-editor saves carry
+// counts only), or null when the counts can't be expressed in the form's
+// slots. Greedy per slot over what the counts add beyond base.
+export function inferPicks(form, wargear = {}) {
+  const diff = new Map(Object.entries(wargear));
+  for (const [id, c] of form.base) diff.set(id, (diff.get(id) ?? 0) - c);
+  const picks = {};
+  for (const row of form.rows) {
+    for (const slot of row.slots) {
+      const def = slot.choices.find((c) => c.key === slot.defaultKey);
+      let room = row.models * slot.picks;
+      // Each choice as a change over the default; bigger swaps first so a
+      // two-item bundle isn't shadowed by a one-item choice it contains.
+      const deltas = slot.choices
+        .filter((c) => c.key !== slot.defaultKey)
+        .map((choice) => {
+          const delta = new Map();
+          for (const i of choice.items) delta.set(i.id, (delta.get(i.id) ?? 0) + i.count);
+          for (const i of def?.items ?? []) delta.set(i.id, (delta.get(i.id) ?? 0) - i.count);
+          return { choice, delta, gains: [...delta].filter(([, d]) => d > 0) };
+        })
+        .sort((a, b) => b.gains.length - a.gains.length);
+      for (const { choice, delta, gains } of deltas) {
+        if (room <= 0) break;
+        if (!gains.length) continue;
+        let k = Math.min(room, ...gains.map(([id, d]) => Math.floor(Math.max(0, diff.get(id) ?? 0) / d)));
+        // a swap's losses must be present in the remaining difference too
+        for (const [id, d] of delta) if (d < 0) k = Math.min(k, Math.floor(Math.max(0, -(diff.get(id) ?? 0)) / -d));
+        if (k <= 0) continue;
+        for (const [id, d] of delta) diff.set(id, (diff.get(id) ?? 0) - d * k);
+        (picks[slot.key] ??= {})[choice.key] = k;
+        room -= k;
+      }
+    }
+  }
+  return [...diff.values()].every((d) => d === 0) ? picks : null;
+}
+
+// --- leader / support attachment ---------------------------------------------------
+//
+// `unit.attachedTo` holds the army instance id of the bodyguard unit a Leader
+// or Support character is attached to. checkRoster requires Support
+// characters to attach (leader-must-attach) and checks each attachment's
+// legality (leader-attachment-illegal); a bodyguard is named by datasheet id.
+
+// 'leader' | 'support' | null for a unit in an army holding `rosterUnitIds`
+// (conditional roles, e.g. Cato Sicarius, depend on the army).
+export function attachmentRole(factionKey, unitId, rosterUnitIds = []) {
+  const view = getUnitView(factionKey, unitId);
+  if (!view) return null;
+  let role;
+  try { role = dataset.conditionalAttachmentRole(view.id, new Set(rosterUnitIds)); } catch { /* none */ }
+  return role ?? rawOf(view).attachment_role ?? null;
+}
+
+// Datasheet ids the unit may attach to in this army: the leader-attachment
+// data (with roster conditions) plus any granted by its enhancement.
+export function bodyguardIds(factionKey, unitId, rosterUnitIds = [], enhancementId = null) {
+  const view = getUnitView(factionKey, unitId);
+  if (!view) return new Set();
+  let ids = [];
+  try {
+    ids = dataset.forGameMode('all').bodyguardsAttachableFrom(view.id, undefined, new Set(rosterUnitIds)).map((v) => v.id);
+  } catch { /* no attachment data */ }
+  const granted = enhancementId ? rawOf(enhancementRecord(enhancementId))?.attachment_bodyguard_ids ?? [] : [];
+  return new Set([...ids, ...granted]);
+}
+
+// The roster model's leader_attachment for an army unit, or null.
+export function leaderAttachmentOf(army, unit) {
+  if (!unit?.attachedTo) return null;
+  const bodyguard = (army.units ?? []).find((u) => u.id === unit.attachedTo);
+  if (!bodyguard?.unitId) return null;
+  const role = attachmentRole(army.faction, unit.unitId, (army.units ?? []).map((u) => u.unitId)) ?? 'leader';
+  return {
+    bodyguard_ref: { id: bodyguard.unitId, raw_name: bodyguard.unitName, resolved: true, candidates: [] },
+    role,
+    provisional: false,
+  };
+}
+
+// --- enhancements (per bearer) ---------------------------------------------------
+//
+// State v4: an enhancement is carried by a unit (`unit.enhancementId`, at most
+// one per unit — the roster model's rule); detachments no longer list them.
+
+function enhancementRecord(id) {
+  try { return enhancements.get(id) ?? null; } catch {
+    return [...enhancements].find((e) => e.id === id) ?? null;
+  }
+}
+
+export function getEnhancementName(id) {
+  return enhancementRecord(id)?.name ?? id;
+}
+
+// Enhancements from `detachmentIds` the unit may carry (canTakeEnhancement:
+// Character / Upgrade, Epic Hero, excluded models, keyword groups, required
+// abilities, exclusion keywords). Usage limits (max_targets) and required
+// wargear are the caller's / checkRoster's.
+export function enhancementOptions(factionKey, unitId, detachmentIds) {
+  const view = getUnitView(factionKey, unitId);
+  if (!view) return [];
+  const dets = new Set(detachmentIds);
+  return factionScope(factionKey).factionEnh
+    .filter((e) => dets.has(e.detachment_id))
+    .filter((e) => {
+      try { return canTakeEnhancement(dataset, rawOf(e), view); } catch { return false; }
+    })
+    .map((e) => ({
+      id: e.id,
+      name: e.name,
+      pts: e.cost ?? 0,
+      detachmentId: e.detachment_id,
+      maxTargets: rawOf(e).max_targets ?? 1,
+    }));
+}
+
+// v3 → v4: detachment-level enhancement picks move onto bearers — the most
+// constrained pick first (fewest eligible units), each to the first eligible
+// unit in army order not already carrying one. Picks left with no bearer are
+// dropped and reported in `warnings`.
+export function migrateEnhancements(army) {
+  if (!army) return { army, warnings: [] };
+  const faction = resolveFactionKey(army.faction);
+  const warnings = [];
+  const units = (army.units ?? []).map((u) => ({ ...u }));
+  const canBear = (rec, u) => {
+    const view = u.unitId ? getUnitView(faction, u.unitId) : null;
+    try { return !!(view && rec && canTakeEnhancement(dataset, rawOf(rec), view)); } catch { return false; }
+  };
+  const picks = (army.detachments ?? [])
+    .flatMap((d) => (d.enhancementIds ?? []).filter(Boolean))
+    .map((id) => ({ id, rec: enhancementRecord(id) }))
+    .map((p) => ({ ...p, options: units.filter((u) => canBear(p.rec, u)).length }))
+    .sort((a, b) => a.options - b.options);
+  for (const { id, rec } of picks) {
+    const bearer = units.find((u) => !u.enhancementId && canBear(rec, u));
+    if (bearer) bearer.enhancementId = id;
+    else warnings.push(`${rec?.name ?? id}: no eligible character without an enhancement — removed`);
+  }
+  const detachments = (army.detachments ?? []).map(({ enhancementIds, ...d }) => d);
+  return { army: { ...army, version: 4, units, detachments }, warnings };
+}
+
+// How a loadout sits on the models, for display:
+// [{ model, count, items: [{ id, name, count }] }] — `count` models each
+// carrying `items` (per-model counts). One-model units and loadouts the rules
+// can't place fall back to one group holding the whole-unit counts.
+export function loadoutGroups(factionKey, unitId, modelCount, wargear = {}) {
+  const loadout = unitId ? getLoadoutView(factionKey, unitId) : null;
+  const counts = new Map(Object.entries(wargear).filter(([, c]) => c > 0));
+  const named = (list) => list.map(({ id, count }) => ({ id, count, name: getItemName(factionKey, id, unitId) }));
+  const groups = modelCount > 1 ? loadout?.groups(modelCount, counts) : null;
+  if (groups?.length) {
+    return groups.map((g) => ({ model: g.model_name, count: g.count, items: named(g.weapons) }));
+  }
+  const unitName = getUnitView(factionKey, unitId)?.name ?? null;
+  return [{ model: modelCount > 1 ? null : unitName, count: modelCount, items: named([...counts].map(([id, count]) => ({ id, count }))), whole: true }];
+}
+
+// v2 → v3: complete every unit's wargear into its full loadout.
+export function migrateArmyLoadouts(army) {
+  if (!army) return army;
+  const faction = resolveFactionKey(army.faction);
+  return {
+    ...army,
+    version: 3,
+    units: (army.units ?? []).map((u) => ({
+      ...u,
+      wargear: u.unitId ? completeLoadout(faction, u.unitId, u.modelCount, u.wargear) : (u.wargear ?? {}),
+    })),
+  };
 }
 
 // Detachment an enhancement id belongs to (roster imports map unit enhancements
@@ -608,9 +949,9 @@ function weaponRows(u, factionId) {
     for (const prof of w.profiles ?? []) {
       const stats = prof.stats ?? {};
       if ((w.type ?? (prof.range != null ? 'ranged' : 'melee')) === 'melee') {
-        melee.push({ name: w.name, a: stats.A, ws: stats.WS, s: stats.S, ap: stats.AP, d: stats.D });
+        melee.push({ id: w.id, name: w.name, a: stats.A, ws: stats.WS, s: stats.S, ap: stats.AP, d: stats.D });
       } else {
-        ranged.push({ name: w.name, range: fmtInches(prof.range), a: stats.A, bs: stats.BS, s: stats.S, ap: stats.AP, d: stats.D });
+        ranged.push({ id: w.id, name: w.name, range: fmtInches(prof.range), a: stats.A, bs: stats.BS, s: stats.S, ap: stats.AP, d: stats.D });
       }
     }
   }

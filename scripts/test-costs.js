@@ -25,11 +25,14 @@ const bw = we.detachments.find((d) => d.name === 'Berzerker Warband');
 assert.ok(bw, 'Berzerker Warband present');
 const first2 = bw.enhancements.slice(0, 2);
 const expected = first2.reduce((s, e) => s + e.pts, 0);
-assert.equal(
-  getEnhancementPoints(we, [{ detachmentId: bw.id, enhancementIds: first2.map((e) => e.id) }]),
-  expected,
-);
-// unknown detachment contributes 0
-assert.equal(getEnhancementPoints(we, [{ detachmentId: 'nope', enhancementIds: ['x'] }]), 0);
+// state v4: enhancements ride on their bearers
+const weArmy = (detachmentId) => ({
+  detachments: [{ detachmentId }],
+  units: first2.map((e, i) => ({ id: `u${i}`, enhancementId: e.id })),
+});
+assert.equal(getEnhancementPoints(we, weArmy(bw.id)), expected);
+// a pick whose detachment isn't selected, or an unknown id, contributes 0
+assert.equal(getEnhancementPoints(we, weArmy('nope')), 0);
+assert.equal(getEnhancementPoints(we, { detachments: [{ detachmentId: bw.id }], units: [{ id: 'x', enhancementId: 'x' }] }), 0);
 
 console.log('costs: all checks passed');
