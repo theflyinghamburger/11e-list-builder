@@ -14,12 +14,18 @@ const BATTLE_SIZE_FOR = { 1000: 'incursion', 2000: 'strike-force' };
 
 // Minimal canonical roster for checkRoster — the checker recomputes points
 // from the dataset, so only refs, counts and dispositions are needed.
-// Wargear entries whose ids don't resolve in faction data are left out (they
-// price 0 anyway); unresolved units/detachments carry ref.id null.
-function buildRoster(army, data) {
+// unit.wargear is the full loadout (state v3), so the checker sees every
+// weapon (enhancement-missing-wargear needs them). Entries the unit's loadout
+// and priced options don't know (unresolved import names) are left out;
+// unresolved units/detachments carry ref.id null.
+function buildRoster(army, data, mod) {
   const units = (army.units || []).map((u) => {
     const unitData = data.units.find((x) => x.unitId === u.unitId);
-    const knownIds = new Set((unitData?.wargearOptions || []).map((w) => w.itemId));
+    const bounds = u.unitId ? mod.getLoadoutView(army.faction, u.unitId)?.bounds(u.modelCount) : null;
+    const knownIds = new Set([
+      ...(unitData?.wargearOptions || []).map((w) => w.itemId),
+      ...(bounds?.keys() ?? []),
+    ]);
     return {
       ref: { id: u.unitId ?? null, raw_name: u.unitName, resolved: !!u.unitId, candidates: [] },
       model_count: u.modelCount,
@@ -69,7 +75,7 @@ export function validateArmy(army, data) {
   const mod = loadedModule();
   if (mod) {
     try {
-      const legality = mod.checkRoster(buildRoster(army, data), mod.dataset);
+      const legality = mod.checkRoster(buildRoster(army, data, mod), mod.dataset);
       const dpIssue = issues.some((i) => i.type === 'dp');
       for (const v of legality.army || []) {
         if (v.severity !== 'error') continue;

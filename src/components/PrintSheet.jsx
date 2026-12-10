@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getDatasheets } from '../data';
+import { getDatasheets, loadoutChanges } from '../data';
 import { getUnitPoints, getEnhancementPoints } from '../utils/costs';
 
 const factionName = (key) => key.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -111,18 +111,14 @@ function Summary({ data, army, factionKey }) {
             const ordinalN = army.units.filter((x) => x.unitId === u.unitId).indexOf(u) + 1;
             const split = unitData?.tiered?.split ?? 2;
             const tierLabel = unitData?.tiered && ordinalN > split ? ` (${split + 1}${ordinal(split + 1)}+)` : '';
-            const wgName = (id) => unitData?.wargearOptions?.find((w) => w.itemId === id)?.name ?? id;
             return (
               <tr key={u.id}>
                 <td>
                   {u.unitName}
                   {tierLabel}
-                  {u.wargear &&
-                    Object.entries(u.wargear)
-                      .filter(([, c]) => c > 0)
-                      .map(([id, c]) => (
-                        <div key={id} className="ps-wargear">{wgName(id)} x{c}</div>
-                      ))}
+                  {loadoutChanges(army.faction, u.unitId, u.modelCount, u.wargear).map((c) => (
+                    <div key={c.id} className="ps-wargear">{c.name} x{c.count}</div>
+                  ))}
                 </td>
                 <td>{u.modelCount}</td>
                 <td>{unitPts(data, army, u)}</td>

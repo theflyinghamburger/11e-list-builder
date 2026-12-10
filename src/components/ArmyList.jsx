@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { getData } from '../data';
+import { getData, loadoutChanges } from '../data';
 import { getUnitPoints, getEnhancementPoints } from '../utils/costs';
 import { validateArmy } from '../utils/validate';
 import { armyToRosz, importRosterFile, importRosterJson, rosterToArmy, getYellowScribeCode } from '../utils/roster';
@@ -253,7 +253,6 @@ export default function ArmyList({ data, army, onRemoveUnit, onLoadArmy, onSetNa
             const split = unitData?.tiered?.split ?? 2;
             const ord = (n) => (n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
             const tierLabel = unitData?.tiered && ordinal > split ? ` (${split + 1}${ord(split + 1)}+)` : '';
-            const wgName = (id) => unitData?.wargearOptions?.find((w) => w.itemId === id)?.name ?? id;
 
 return (
               <tr key={unit.id} className={`${isOver ? 'over-budget' : ''} ${issueIds.has(unit.id) ? 'orphaned' : ''}`}>
@@ -267,14 +266,11 @@ return (
                     &#9432;
                   </button>
                   {tierLabel}
-                  {unit.wargear &&
-                    Object.entries(unit.wargear)
-                      .filter(([, c]) => c > 0)
-                      .map(([id, count]) => (
-                        <div key={id} className="wargear-detail">
-                          {wgName(id)} x{count}
-                        </div>
-                      ))}
+                  {loadoutChanges(army.faction, unit.unitId, unit.modelCount, unit.wargear).map((c) => (
+                    <div key={c.id} className="wargear-detail">
+                      {c.name} x{c.count}
+                    </div>
+                  ))}
                 </td>
                 <td className="col-models">
                   {unit.modelCount}

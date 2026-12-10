@@ -54,3 +54,14 @@ export async function getDatasheets(key) {
 export async function getRules(key) {
   return (await load()).getRules(key);
 }
+export function completeLoadout(key, unitId, modelCount, wargear) {
+  return mod ? mod.completeLoadout(key, unitId, modelCount, wargear) : { ...wargear };
+}
+
+export function loadoutChanges(key, unitId, modelCount, wargear) {
+  return mod ? mod.loadoutChanges(key, unitId, modelCount, wargear) : [];
+}
+
+export function getItemName(key, itemId, unitId) {
+  return mod ? mod.getItemName(key, itemId, unitId) : itemId;
+}

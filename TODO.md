@@ -36,6 +36,42 @@
   layout, print stylesheet.
 
 ## Next
+
+### Wargear options + per-character enhancements (planned 2026-12-10)
+Build order 0 → 1 → 2 (the enhancement wargear check needs real loadouts).
+- [x] Phase 0 — loadout lookup fix (done 2026-12-10): `getLoadoutView` passed the unit view to
+  `dataset.loadoutOf`, which keys on `unit.faction_id` (views lack it), so
+  every lookup missed. With the raw record all 1014 units resolve to MFM
+  loadout rules (1006 with a base loadout). `unit.wargear` becomes the full
+  loadout (whole-unit counts incl. defaults; pricing unchanged — only
+  `wargear_costs` items charge). State v3: v2 sparse extras are completed via
+  `loadout.complete()`. validate.js sends the full loadout to checkRoster.
+  Add-form steppers cover optional items only and re-complete on each click
+  (taking a chainsword swaps out the knife); lists show changes vs default.
+  Every unit's default loadout passes checkRoster at every size.
+  scripts/test-loadout.js.
+- [ ] Phase 1 — wargear editor: shared `UnitConfigurator` used by the UnitList
+  add form and a new Edit expander on ArmyList rows. Option rows from
+  `dataset.wargearOptionsByUnit` (replaces / replacement(_choice) /
+  model_constraint): select for single-model constraints, "models taking it"
+  stepper for multi-model ones; applied as count deltas, `loadout.check()`
+  authoritative. Current loadout shown as `groups()` lines. Optional
+  `unit.wargearChoices` for UI round-trip; imported units get groups + "Reset
+  to default". Units with null `base()` keep the plain steppers. Spike first:
+  classify all `model_constraint` shapes.
+- [ ] Phase 2 — enhancements on characters: `unit.enhancementId` (one per
+  unit) replaces `detachment.enhancementIds` (derived). Migration greedily
+  assigns old detachment-level picks to the first eligible free character
+  (`canTakeEnhancement`), else drops with a notice. Picker in UnitConfigurator
+  filtered by eligibility + `is_unique`/`max_targets`; DetachmentSelector shows
+  read-only "enh → bearer". Removing a detachment clears its enhancements.
+  buildRoster/armyToRoster fill `enhancement` so checkRoster validates;
+  rosterToArmy sets `unit.enhancementId` directly.
+- [ ] Phase 3 — print sheet shows bearer enhancement + wargear groups;
+  datasheet pages list carried weapons only. Follow-up: warlord selection
+  (`bearer_cannot_be_warlord`, un-filter `no-warlord`).
+- [ ] Tests: scripts/test-loadout.js, scripts/test-enhancements.js, extend
+  test-yellowscribe.js (enhancements + full loadouts survive import).
 - [ ] Damned Legionnaires (MFM, all Space Marine pages) has no 40kdc record to
   base it on — needs a datasheet upstream. Local additions (Blood Angels
   Chaplain with Jump Pack, Deathwatch Support Beacon Angelis) should also land
@@ -56,9 +92,12 @@
   gone (legacy autosaves migrate via lenient name matching).
 - The imperial-agents exclusion decision is moot: the faction list comes from
   the package; local JSON files are deleted.
-- The loadout API is wired into the wargear UI but empty in the 11e dataset
-  (0/1014 units carry loadout rules); steppers fall back to 0..modelCount until
-  upstream populates it.
+- Loadouts (2026-12-10, supersedes "loadout API empty"): the dataset carries
+  MFM loadout rules for all 1014 units; the earlier "0/1014" was an adapter
+  bug (`loadoutOf` needs the raw record — it keys on `faction_id`). State v3
+  stores the full loadout in `unit.wargear`. `loadout.complete()` can take
+  ~200 ms on large option trees (Tau Commanders), so the UI never calls it
+  per render — only per click / size change. `base()`/`bounds()` memoize.
 - .rosz export is YellowScribe-format (gameSystemId d6a9, datasheet-only —
   detachments/enhancements don't ride in it); New Recruit acceptance of that id
   is unverified. TTS relay (PROXY) unchanged.

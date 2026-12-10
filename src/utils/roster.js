@@ -1,4 +1,4 @@
-// Roster pipeline over the 40kdc package: v2 army state <-> canonical Roster,
+// Roster pipeline over the 40kdc package: v3 army state <-> canonical Roster,
 // file import (.ros/.rosz/.json) and .rosz export (YellowScribe-compatible .ros,
 // zipped). All package access goes through the lazy facade so the dataset stays
 // in its own chunk.
@@ -24,7 +24,7 @@ const ref = (id, rawName) => ({
   candidates: [],
 });
 
-// --- v2 army state -> canonical Roster ---------------------------------------
+// --- v3 army state -> canonical Roster ---------------------------------------
 
 // Enhancements: the roster model carries at most one enhancement per unit, but
 // the app tracks them per detachment. The yellowscribe serializer does not emit
@@ -86,7 +86,7 @@ export function armyToRoster(army, data) {
   };
 }
 
-// --- canonical Roster -> v2 army state ---------------------------------------
+// --- canonical Roster -> v3 army state ---------------------------------------
 
 export function rosterToArmy(roster) {
   const mod = loadedModule();
@@ -120,14 +120,15 @@ export function rosterToArmy(roster) {
     if (detId && detById.has(detId)) detById.get(detId).enhancementIds.push(enhId);
   }
 
-  return {
+  // Rosters may list only changed wargear; complete each unit's loadout (v3).
+  return mod.migrateArmyLoadouts({
     version: 2,
     name: roster.name || 'Imported Army',
     faction: roster.faction_id,
     pointLimit: POINTS_FOR_BATTLE_SIZE[roster.battle_size] ?? roster.points?.declared_limit ?? 2000,
     detachments,
     units,
-  };
+  });
 }
 
 // --- file import ---------------------------------------------------------------
@@ -155,7 +156,7 @@ export function importRosterJson(text) {
 
 // --- .rosz export ---------------------------------------------------------------
 
-// v2 army -> .rosz bytes (zipped YellowScribe-compatible .ros). The rosterSchema
+// v3 army -> .rosz bytes (zipped YellowScribe-compatible .ros). The rosterSchema
 // xmlns is injected so the file round-trips through importBattleScribe.
 export function armyToRosz(army, data) {
   const mod = loadedModule();

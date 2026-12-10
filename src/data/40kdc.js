@@ -441,14 +441,69 @@ export function getUnitView(factionKey, unitId) {
   return rosterUnits(factionScope(factionKey)).find((u) => u.id === unitId) ?? null;
 }
 
-// The package loadout view for a unit (base/bounds/check/candidates). The 11e
-// dataset currently carries no loadout rules for any unit (source is
-// 'wargear-options' everywhere, base/candidates empty), so callers must treat
-// every result as possibly empty and fall back gracefully.
+// The package loadout view for a unit (base/bounds/check/complete/groups).
+// loadoutOf keys its composition lookup on `unit.faction_id`, which only the
+// raw record carries — passing the unit view silently misses every MFM
+// loadout. A few units have no base at some sizes (MFM sizes vs loadout
+// rows), so callers still fall back when base()/bounds() return null.
 export function getLoadoutView(factionKey, unitId) {
   const view = getUnitView(factionKey, unitId);
   if (!view) return null;
-  return dataset.loadoutOf(view);
+  return dataset.loadoutOf(rawOf(view));
+}
+
+// Army state v3: unit.wargear is the unit's full loadout (whole-unit copies,
+// defaults included). Fill a sparse map (v2 priced extras, roster imports
+// that list only changes) out to a legal full loadout. Keys the loadout
+// doesn't know (unresolved names, kept for display) ride along untouched; an
+// uncompletable map is returned as-is so check() can report it.
+export function completeLoadout(factionKey, unitId, modelCount, wargear = {}) {
+  const loadout = getLoadoutView(factionKey, unitId);
+  const bounds = loadout?.bounds(modelCount);
+  if (!bounds?.size) return { ...wargear };
+  const known = new Map();
+  const unknown = {};
+  for (const [id, count] of Object.entries(wargear)) {
+    if (!count) continue;
+    if (bounds.has(id)) known.set(id, count);
+    else unknown[id] = count;
+  }
+  const done = loadout.complete(modelCount, known);
+  if (!done) return { ...wargear };
+  return { ...Object.fromEntries([...done.counts].filter(([, c]) => c > 0)), ...unknown };
+}
+
+// Display name for a weapon/wargear id (falls back to the id, which is also
+// how unresolved import names are kept). Scoped by the unit's own faction
+// when given — chapter armies field parent-faction units and weapons.
+export function getItemName(factionKey, itemId, unitId = null) {
+  const fid = (unitId && getUnitView(factionKey, unitId)?.faction?.id) || factionScope(factionKey).id;
+  return itemName(itemId, fid);
+}
+
+// What a full loadout adds over the out-of-the-box one: items carried in more
+// copies than base, plus unknown keys. Lists stay short ("Plasma pistol x1")
+// instead of repeating every default weapon. Without a base, every entry.
+export function loadoutChanges(factionKey, unitId, modelCount, wargear = {}) {
+  const base = unitId ? getLoadoutView(factionKey, unitId)?.base(modelCount) : null;
+  return Object.entries(wargear)
+    .map(([id, count]) => ({ id, count: base?.size ? count - (base.get(id) ?? 0) : count }))
+    .filter((c) => c.count > 0)
+    .map((c) => ({ ...c, name: getItemName(factionKey, c.id, unitId) }));
+}
+
+// v2 → v3: complete every unit's wargear into its full loadout.
+export function migrateArmyLoadouts(army) {
+  if (!army) return army;
+  const faction = resolveFactionKey(army.faction);
+  return {
+    ...army,
+    version: 3,
+    units: (army.units ?? []).map((u) => ({
+      ...u,
+      wargear: u.unitId ? completeLoadout(faction, u.unitId, u.modelCount, u.wargear) : (u.wargear ?? {}),
+    })),
+  };
 }
 
 // Detachment an enhancement id belongs to (roster imports map unit enhancements
