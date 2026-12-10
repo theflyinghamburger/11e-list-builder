@@ -67,6 +67,16 @@ body {
 }
 ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
 
+/* Firefox ignores ::-webkit-scrollbar and drew bright default scrollbars on the
+   dark panels. Scoped so Chrome (where scrollbar-color would override the
+   WebKit styling above) keeps its look. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: var(--bronze-light) var(--bg-deep);
+    scrollbar-width: thin;
+  }
+}
+
 .app-layout {
   display: grid;
   grid-template-columns: 80px 1fr 80px;
@@ -589,6 +599,8 @@ body {
   color: var(--gold);
 }
 
+.mobile-label { display: none; }
+
 .remove-det-btn,
 .remove-btn {
   background: none;
@@ -731,11 +743,13 @@ body {
 }
 .unit-header:hover { background: var(--bg-card-hover); }
 
-.unit-name { font-size: 0.9rem; }
+.unit-name { font-size: 0.9rem; min-width: 0; }
 
 .unit-cost {
   color: var(--gold);
   font-size: 0.85rem;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .unit-config {
@@ -854,9 +868,12 @@ body {
 
 .army-title h3 {
   margin-bottom: 0;
-  white-space: nowrap;
+  /* long army names: up to two lines, then ellipsis */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   min-width: 0;
   font-family: var(--font-header);
   color: var(--gold);
@@ -921,6 +938,10 @@ body {
 }
 .det-entry > span {
   float: right;
+}
+
+.det-entry + .det-entry {
+  margin-top: 10px;
 }
 
 .det-enhancements {
@@ -1068,6 +1089,12 @@ body {
   .bottom-banner,
   .ds-backdrop {
     display: none !important;
+  }
+  /* The screen layout is a 3-column grid; as a grid item the print sheet
+     fragments badly across pages (Firefox printed several blank pages). */
+  .app-layout {
+    display: block;
+    min-height: 0;
   }
 
   .print-sheet {
@@ -1268,8 +1295,15 @@ body {
 /* -- Mobile -- */
 
 @media (max-width: 768px) {
+  /* minmax(0, …): a bare 1fr column can't shrink below its widest content,
+     which pushed the whole page (and the unit costs) past a phone's edge */
   .app-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .army-setup {
+    flex-wrap: wrap;
+    justify-content: center;
   }
 
   .side-banner {
@@ -1304,6 +1338,7 @@ body {
 
   .app-header h1 {
     text-align: center;
+    white-space: normal;
   }
 
   .app-body {
@@ -1352,6 +1387,47 @@ body {
     padding: 8px 12px;
   }
 
+  /* Small icon buttons keep their look; an invisible pseudo-element widens
+     the tappable area to ~44px */
+  .info-btn,
+  .ds-close,
+  .remove-det-btn {
+    position: relative;
+  }
+
+  .info-btn::after,
+  .ds-close::after,
+  .remove-det-btn::after {
+    content: '';
+    position: absolute;
+    inset: -12px;
+  }
+
+  .point-btn {
+    white-space: nowrap;
+    padding: 6px 12px;
+  }
+
+  .point-btn,
+  .faction-select select,
+  .army-rules-btn,
+  .change-det-btn {
+    min-height: 40px;
+  }
+
+  .wargear-row .step-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .enh-toggle,
+  .str-item summary {
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    margin-bottom: 0;
+  }
+
   .add-btn,
   .save-btn,
   .load-btn,
@@ -1396,17 +1472,47 @@ body {
   }
 
   .army-table td {
-    padding: 4px 0;
+    padding: 0;
     border: none;
     text-align: left;
   }
 
+  /* Unit card: name (+ wargear) and points on top, model count below,
+     remove button spanning both rows on the right */
+  .army-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 44px;
+    grid-template-areas:
+      "name   pts    remove"
+      "models models remove";
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 2px;
+    padding: 8px 4px 8px 12px;
+  }
+
+  .army-table tbody td:first-child { grid-area: name; }
+  .army-table .col-models { grid-area: models; color: var(--parchment-dim); font-size: 0.8rem; }
+  .army-table .col-pts { grid-area: pts; white-space: nowrap; color: var(--gold); }
+  .army-table tbody .col-remove { grid-area: remove; justify-self: end; }
+  .mobile-label { display: inline; }
+
   .army-table tfoot tr {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px 12px;
     border: none;
     background: transparent;
     margin-top: 12px;
     padding: 8px 0;
   }
+
+  .army-table tfoot .col-total { white-space: nowrap; }
+  .army-table tfoot tr { border-top: 2px solid var(--bronze); border-radius: 0; }
+  .army-table tfoot td { border-top: none; padding-top: 0; }
+  .army-table tfoot .col-remove { display: none; }
 
   /* -- Army header stack -- */
 
@@ -1436,7 +1542,7 @@ body {
     width: 100%;
     flex: 1 1 auto;
     min-height: 0;
-    height: 30px;
+    height: 40px;
     padding: 1px 8px;
     font-size: 0.85rem;
     line-height: 1;
@@ -1452,7 +1558,7 @@ body {
     justify-content: center;
     flex-shrink: 0;
     width: 44px;
-    height: 30px;
+    height: 40px;
     border: 1px solid var(--bronze);
     border-radius: 2px;
     background: var(--bg-card);
@@ -1551,7 +1657,8 @@ body {
   border-radius: 50%;
   cursor: pointer;
   margin: 0 4px;
-  padding: 0;
+  /* ponytail: the ⓘ glyph's ink sits ~2px low in its font; bottom padding lifts it to the box center */
+  padding: 0 0 4px;
   vertical-align: middle;
   display: inline-flex;
   align-items: center;

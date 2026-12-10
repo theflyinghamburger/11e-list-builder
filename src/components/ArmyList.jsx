@@ -276,10 +276,16 @@ return (
                         </div>
                       ))}
                 </td>
-                <td>{unit.modelCount}</td>
-                <td>{pts}</td>
-                <td>
-                  <button className="remove-btn" onClick={() => onRemoveUnit(unit.id)}>
+                <td className="col-models">
+                  {unit.modelCount}
+                  <span className="mobile-label"> {unit.modelCount === 1 ? 'model' : 'models'}</span>
+                </td>
+                <td className="col-pts">
+                  {pts}
+                  <span className="mobile-label"> pts</span>
+                </td>
+                <td className="col-remove">
+                  <button className="remove-btn" title="Remove unit" onClick={() => onRemoveUnit(unit.id)}>
                     &times;
                   </button>
                 </td>
@@ -295,10 +301,10 @@ return (
                 <span className="det-pts"> (incl. {detPts} pts enhancements)</span>
               )}
             </td>
-            <td>
+            <td className="col-total">
               <strong>{grandTotal}</strong> / {army.pointLimit}
             </td>
-            <td></td>
+            <td className="col-remove"></td>
           </tr>
         </tfoot>
       </table>
