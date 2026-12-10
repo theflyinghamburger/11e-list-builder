@@ -120,7 +120,6 @@ export default function DetachmentSelector({ data, detachments, pointLimit, rule
                     <strong>{det.name}</strong>
                     <span className="det-meta-inline">
                       <span className="dp-badge">DP {detData.dpCost}</span>
-                      <span className="doctrine">{detData.doctrine}</span>
                       {enhTotal > 0 && <span className="enh-pts">+{enhTotal} pts</span>}
                     </span>
                   </div>
@@ -210,7 +209,6 @@ export default function DetachmentSelector({ data, detachments, pointLimit, rule
                     <span className="det-name">{det.name}</span>
                     <span className="det-meta">
                       <span className="dp-badge">DP {det.dpCost}</span>
-                      <span className="doctrine">{det.doctrine}</span>
                     </span>
                   </div>
                 );

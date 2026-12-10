@@ -77,7 +77,6 @@ function Summary({ data, army, factionKey }) {
               <tr>
                 <th>Detachment</th>
                 <th>DP</th>
-                <th>Doctrine</th>
                 <th>Enhancements</th>
               </tr>
             </thead>
@@ -93,7 +92,6 @@ function Summary({ data, army, factionKey }) {
                   <tr key={det.name}>
                     <td>{det.name}</td>
                     <td>{detData.dpCost}</td>
-                    <td>{detData.doctrine}</td>
                     <td>{enh.join('; ')}</td>
                   </tr>
                 );
@@ -158,7 +156,7 @@ function DetachmentRules({ data, det, detBlock }) {
   return (
     <div className="ps-det">
       <h3 className="ps-det-head">
-        {det.name} <span className="ps-dim">({detData.dpCost} DP{detData.doctrine ? `, ${detData.doctrine}` : ''})</span>
+        {det.name} <span className="ps-dim">({detData.dpCost} DP)</span>
       </h3>
       {!detBlock && <span className="ps-dim">No rules data for this detachment.</span>}
       {detBlock && (

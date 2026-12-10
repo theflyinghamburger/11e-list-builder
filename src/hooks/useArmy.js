@@ -1,6 +1,6 @@
 import { useReducer, useEffect } from 'react';
 import { getDpBudget } from '../utils/dpBudget';
-import { getData } from '../data';
+import { getData, loadedModule } from '../data';
 
 function armyReducer(state, action) {
   switch (action.type) {
@@ -65,6 +65,44 @@ export function useArmy() {
   const [state, dispatch] = useReducer(armyReducer, undefined, loadInitial);
   useEffect(() => { localStorage.setItem(AUTO_KEY, JSON.stringify(state)); }, [state]);
 
+  // One-time normalization of a pre-migration autosave: legacy faction keys and
+  // MFM-era UPPERCASE/renamed detachment, enhancement and unit names are mapped
+  // onto the canonical 40kdc names. Strict matching only — an unresolved name
+  // is left as-is (the UI will show it at cost 0) rather than guessed.
+  const migrateIfLegacy = () => {
+    const mod = loadedModule();
+    if (!mod) return;
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(AUTO_KEY)); } catch { return; }
+    if (!saved) return;
+    const faction = mod.resolveFactionKey(saved.faction);
+    const data = mod.getData(faction);
+    if (!data) return;
+    let changed = faction !== saved.faction;
+    const units = (saved.units || []).map((u) => {
+      const unit = mod.resolveUnit(faction, u.unitName, false);
+      if (unit && unit.name !== u.unitName) { changed = true; return { ...u, unitName: unit.name }; }
+      return u;
+    });
+    const detachments = (saved.detachments || []).map((d) => {
+      const det = mod.resolveDetachment(faction, d.name, false);
+      if (!det) return d;
+      const enhancements = (d.enhancements || []).map((en) => {
+        const e = mod.resolveEnhancement(faction, en, det.id, false);
+        return e && e.name !== en ? e.name : en;
+      });
+      if (det.name !== d.name || JSON.stringify(enhancements) !== JSON.stringify(d.enhancements || [])) {
+        changed = true;
+        return { ...d, name: det.name, enhancements };
+      }
+      return d;
+    });
+    if (!changed) return;
+    const migrated = { ...saved, faction, units, detachments };
+    try { localStorage.setItem(AUTO_KEY, JSON.stringify(migrated)); } catch { /* storage unavailable */ }
+    dispatch({ type: 'LOAD_ARMY', payload: migrated });
+  };
+
   return {
     state,
     setPointLimit: (limit) => dispatch({ type: 'SET_POINT_LIMIT', payload: limit }),
@@ -76,5 +114,6 @@ export function useArmy() {
     removeUnit: (id) => dispatch({ type: 'REMOVE_UNIT', payload: id }),
     setName: (n) => dispatch({ type: 'SET_NAME', payload: n }),
     loadArmy: (s) => dispatch({ type: 'LOAD_ARMY', payload: s }),
+    migrateIfLegacy,
   };
 }

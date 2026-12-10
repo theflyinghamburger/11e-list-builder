@@ -116,4 +116,21 @@ assert.deepEqual(migrated.migrationWarnings, [], 'no migration warnings');
 const enh = resolveEnhancement('world-eaters', 'Berzerker Glaive', 'berzerker-warband');
 assert.ok(enh && enh.id, 'enhancement resolves within its detachment');
 
+// 10. Chapter roster rule (pinned by conformance/roster_validation cases):
+// - chapter reprint replaces the generic of the same name
+// - excluded_faction_keywords bar units (Librarian for Black Templars)
+// - the parent army keeps generics and rejects chapter-locked records
+const bt = getData('black-templars');
+const btRepulsor = bt.units.find((u) => u.name === 'Repulsor');
+assert.ok(btRepulsor, 'BT roster has Repulsor');
+assert.equal(btRepulsor.unitId, 'repulsor-black-templars', 'BT fields the chapter reprint');
+assert.ok(bt.units.some((u) => u.name === 'High Marshal Helbrecht'), 'BT has chapter-exclusive units');
+assert.ok(!bt.units.some((u) => u.name === 'Librarian'), 'Librarian is excluded from BT');
+assert.ok(bt.units.some((u) => u.name === 'Intercessor Squad'), 'BT fields generics without a reprint');
+const sm = getData('adeptus-astartes');
+assert.ok(sm.units.some((u) => u.name === 'Librarian'), 'generic SM army has Librarian');
+assert.ok(!sm.units.some((u) => u.name === 'High Marshal Helbrecht'), 'generic SM army rejects chapter-locked units');
+assert.ok(!sm.units.some((u) => u.unitId === 'repulsor-black-templars'), 'generic SM army rejects chapter reprints');
+assert.equal(sm.units.find((u) => u.name === 'Repulsor').unitId, 'repulsor', 'generic army fields the generic Repulsor');
+
 console.log('40kdc adapter: all checks passed');

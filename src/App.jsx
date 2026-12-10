@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useArmy } from './hooks/useArmy';
-import { getData, getRules } from './data';
+import { getData, getRules, load } from './data';
 import ArmySetup from './components/ArmySetup';
 import DetachmentSelector from './components/DetachmentSelector';
 import UnitList from './components/UnitList';
@@ -10,10 +10,28 @@ import PrintSheet from './components/PrintSheet';
 import './App.css';
 
 function App() {
-  const { state, setPointLimit, setFaction, addDetachment, removeDetachment, updateDetachmentEnhancements, addUnit, removeUnit, setName, loadArmy } = useArmy();
+  const { state, setPointLimit, setFaction, addDetachment, removeDetachment, updateDetachmentEnhancements, addUnit, removeUnit, setName, loadArmy, migrateIfLegacy } = useArmy();
   const [activeTab, setActiveTab] = useState('army');
   const [dsView, setDsView] = useState(null);
   const [rules, setRules] = useState(null);
+  // The 40kdc dataset module is ~15 MB unminified; load it lazily, off the
+  // critical path, before rendering anything that needs faction data.
+  const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState(null);
+  const migrateRef = useRef(migrateIfLegacy);
+  migrateRef.current = migrateIfLegacy;
+
+  useEffect(() => {
+    let alive = true;
+    load()
+      .then(() => {
+        if (!alive) return;
+        migrateRef.current();
+        setReady(true);
+      })
+      .catch((err) => { if (alive) setLoadError(String(err?.message || err)); });
+    return () => { alive = false; };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -23,6 +41,13 @@ function App() {
       .catch(() => {});
     return () => { alive = false; };
   }, [state.faction]);
+
+  if (loadError) {
+    return <div className="app"><h1>Failed to load army data</h1><p>{loadError}</p></div>;
+  }
+  if (!ready) {
+    return <div className="app"><h1>11e List Builder</h1><p>Loading army data…</p></div>;
+  }
 
   const data = getData(state.faction);
   if (!data) return <div className="app"><h1>Unknown faction: {state.faction}</h1></div>;
