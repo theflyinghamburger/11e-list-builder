@@ -8,6 +8,7 @@ const mod = await load();
 const {
   getLoadoutView, completeLoadout, migrateArmyLoadouts, loadoutChanges, dataset,
   getLoadoutForm, loadoutFromPicks, clampPicks, inferPicks, getFactionKeys, getData,
+  loadoutGroups, getDatasheets,
 } = mod;
 
 // 1. Loadout views resolve the MFM loadout rules (regression: passing the unit
@@ -142,5 +143,21 @@ for (const fk of getFactionKeys()) {
   }
 }
 assert.ok(recovered / legal > 0.95, `inferPicks recovers ${recovered}/${legal}`);
+
+// 7. Display groups (print sheet): per-model lines, one-model fallback.
+const g = loadoutGroups('adeptus-astartes', 'intercessor-squad', 10, isqCounts);
+const line = (grp) => `${grp.count}x ${grp.model}: ${grp.items.map((i) => i.name).sort().join(', ')}`;
+assert.ok(g.map(line).includes('1x Intercessor Sergeant: Bolt Pistol, Chainsword, Plasma pistol'), g.map(line).join(' | '));
+assert.equal(g.reduce((s2, grp) => s2 + grp.count, 0), 10, 'groups cover every model');
+assert.ok(g.some((grp) => grp.items.some((i) => i.id === 'grenade-launcher')));
+const cap = loadoutGroups('adeptus-astartes', 'captain', 1, captain);
+assert.equal(cap.length, 1);
+assert.ok(cap[0].whole && cap[0].items.some((i) => i.id === 'power-fist-captain'));
+
+// 8. Datasheet weapon rows carry ids, so the print sheet can keep carried ones.
+const sheets = await getDatasheets('adeptus-astartes');
+const rows = sheets['INTERCESSOR SQUAD'].profiles.flatMap((p) => p.rows);
+assert.ok(rows.every((r) => r.id), 'every weapon row has an id');
+assert.ok(rows.some((r) => r.id === 'thunder-hammer-intercessor-squad'), 'datasheet lists optional weapons');
 
 console.log('test-loadout: ok');

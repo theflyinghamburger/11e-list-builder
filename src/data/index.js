@@ -90,3 +90,7 @@ export function enhancementOptions(key, unitId, detachmentIds) {
 export function getEnhancementName(id) {
   return mod ? mod.getEnhancementName(id) : id;
 }
+
+export function loadoutGroups(key, unitId, modelCount, wargear) {
+  return mod ? mod.loadoutGroups(key, unitId, modelCount, wargear) : [];
+}

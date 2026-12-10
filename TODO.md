@@ -75,9 +75,16 @@ Build order 0 → 1 → 2 (the enhancement wargear check needs real loadouts).
   army-level violations with a unitIndex are now attributed to that unit and
   checker ids are replaced by names. Roster JSON carries enhancement +
   enhancement_points both ways. scripts/test-enhancements.js.
-- [ ] Phase 3 — print sheet shows bearer enhancement + wargear groups;
-  datasheet pages list carried weapons only. Follow-up: warlord selection
-  (`bearer_cannot_be_warlord`, un-filter `no-warlord`).
+- [x] Phase 3 — print sheet (done 2026-12-10): summary rows show the
+  bearer's enhancement + loadout changes; each datasheet page shows the
+  enhancement, a Loadout section from `loadoutGroups` (per-model lines via
+  loadout.groups(), ≤3 ms per unit; one-model units as one line) and weapon
+  tables limited to carried weapons (rows now carry weapon ids; falls back
+  to all rows when nothing matches, e.g. unresolved imports).
+- [ ] Wargear abilities of uncarried items still print (Captain's Relic
+  Shield): unit ability_ids don't say which item grants them — needs an
+  upstream link before the print sheet can filter them.
+- [ ] Warlord selection (`bearer_cannot_be_warlord`, un-filter `no-warlord`).
 - [x] Tests: scripts/test-loadout.js, scripts/test-enhancements.js,
   test-yellowscribe.js (enhancements ride on bearers after NR import).
 - [ ] Leader attachment UI: checkRoster reports Support characters (e.g.

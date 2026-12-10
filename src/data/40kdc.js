@@ -719,6 +719,22 @@ export function migrateEnhancements(army) {
   return { army: { ...army, version: 4, units, detachments }, warnings };
 }
 
+// How a loadout sits on the models, for display:
+// [{ model, count, items: [{ id, name, count }] }] — `count` models each
+// carrying `items` (per-model counts). One-model units and loadouts the rules
+// can't place fall back to one group holding the whole-unit counts.
+export function loadoutGroups(factionKey, unitId, modelCount, wargear = {}) {
+  const loadout = unitId ? getLoadoutView(factionKey, unitId) : null;
+  const counts = new Map(Object.entries(wargear).filter(([, c]) => c > 0));
+  const named = (list) => list.map(({ id, count }) => ({ id, count, name: getItemName(factionKey, id, unitId) }));
+  const groups = modelCount > 1 ? loadout?.groups(modelCount, counts) : null;
+  if (groups?.length) {
+    return groups.map((g) => ({ model: g.model_name, count: g.count, items: named(g.weapons) }));
+  }
+  const unitName = getUnitView(factionKey, unitId)?.name ?? null;
+  return [{ model: modelCount > 1 ? null : unitName, count: modelCount, items: named([...counts].map(([id, count]) => ({ id, count }))), whole: true }];
+}
+
 // v2 → v3: complete every unit's wargear into its full loadout.
 export function migrateArmyLoadouts(army) {
   if (!army) return army;
@@ -890,9 +906,9 @@ function weaponRows(u, factionId) {
     for (const prof of w.profiles ?? []) {
       const stats = prof.stats ?? {};
       if ((w.type ?? (prof.range != null ? 'ranged' : 'melee')) === 'melee') {
-        melee.push({ name: w.name, a: stats.A, ws: stats.WS, s: stats.S, ap: stats.AP, d: stats.D });
+        melee.push({ id: w.id, name: w.name, a: stats.A, ws: stats.WS, s: stats.S, ap: stats.AP, d: stats.D });
       } else {
-        ranged.push({ name: w.name, range: fmtInches(prof.range), a: stats.A, bs: stats.BS, s: stats.S, ap: stats.AP, d: stats.D });
+        ranged.push({ id: w.id, name: w.name, range: fmtInches(prof.range), a: stats.A, bs: stats.BS, s: stats.S, ap: stats.AP, d: stats.D });
       }
     }
   }

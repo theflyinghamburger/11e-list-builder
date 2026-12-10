@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getDatasheets, loadoutChanges } from '../data';
+import { getDatasheets, loadoutChanges, loadoutGroups } from '../data';
 import { getUnitPoints, getEnhancementPoints, assignedEnhancements } from '../utils/costs';
 
 const factionName = (key) => key.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -243,12 +243,44 @@ function DsProfileTable({ p }) {
   );
 }
 
-function DatasheetPage({ unit, pts, sheet }) {
+// Weapon tables limited to what the unit carries (unit.wargear is the full
+// loadout). Falls back to every profile when nothing matches — unresolved
+// imports keep wargear by name, not id.
+function carriedProfiles(profiles, wargear) {
+  const carried = new Set(Object.entries(wargear || {}).filter(([, c]) => c > 0).map(([id]) => id));
+  const kept = (profiles || [])
+    .map((p) => ({ ...p, rows: p.rows.filter((r) => carried.has(r.id)) }))
+    .filter((p) => p.rows.length);
+  return kept.length ? kept : profiles || [];
+}
+
+const itemList = (items) => items
+  .map((i) => (i.count > 1 ? `${i.name} ×${i.count}` : i.name))
+  .join(', ');
+
+function DatasheetPage({ unit, pts, sheet, factionKey, enhancement }) {
+  const groups = unit.unitId ? loadoutGroups(factionKey, unit.unitId, unit.modelCount, unit.wargear) : [];
+  const profiles = sheet ? carriedProfiles(sheet.profiles, unit.wargear) : [];
+  const loadout = groups.some((g) => g.items.length) && (
+    <div className="ps-sub">
+      <h4 className="ps-subh">Loadout</h4>
+      <ul className="ps-list">
+        {groups.map((g, i) => (
+          <li key={i}>
+            {g.whole
+              ? itemList(g.items)
+              : <>{g.count}× {g.model ?? 'Unit'}: {itemList(g.items)}</>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
   return (
     <div className="ps-page">
       <h2 className="ps-ds-name">{unit.unitName}</h2>
       <div className="ps-ds-meta">
         {unit.modelCount} model{unit.modelCount > 1 ? 's' : ''} · {pts} pts
+        {enhancement && <> · Enhancement: {enhancement.name} (+{enhancement.pts} pts)</>}
       </div>
       {sheet && (
         <>
@@ -265,7 +297,8 @@ function DatasheetPage({ unit, pts, sheet }) {
               ))}
             </div>
           )}
-          {sheet.profiles?.map((p, i) => (
+          {loadout}
+          {profiles.map((p, i) => (
             <div key={i} className="ps-sub">
               <h4 className="ps-subh">{p.title}</h4>
               <DsProfileTable p={p} />
@@ -287,7 +320,7 @@ function DatasheetPage({ unit, pts, sheet }) {
               ))}
             </div>
           )}
-          {sheet.wargear?.length > 0 && (
+          {!groups.length && sheet.wargear?.length > 0 && (
             <div className="ps-sub">
               <h4 className="ps-subh">Wargear</h4>
               <ul className="ps-list">
@@ -319,6 +352,7 @@ function DatasheetPage({ unit, pts, sheet }) {
           )}
         </>
       )}
+      {!sheet && loadout}
       {!sheet && <div className="ps-dim">Datasheet not in scraped data.</div>}
     </div>
   );
@@ -326,6 +360,7 @@ function DatasheetPage({ unit, pts, sheet }) {
 
 export default function PrintSheet({ data, army, rules, factionKey }) {
   const [sheets, setSheets] = useState(null);
+  const assigned = assignedEnhancements(data, army);
 
   useEffect(() => {
     const names = [...new Set(army.units.map((u) => u.unitName))];
@@ -354,6 +389,8 @@ export default function PrintSheet({ data, army, rules, factionKey }) {
           unit={u}
           pts={unitPts(data, army, u)}
           sheet={sheets ? sheets[u.unitName] || null : null}
+          factionKey={factionKey}
+          enhancement={assigned.find((e) => e.unit === u)}
         />
       ))}
     </div>
