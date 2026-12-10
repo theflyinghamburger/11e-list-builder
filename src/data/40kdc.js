@@ -47,6 +47,56 @@ const rawOf = (o) => o?.raw ?? o;
 
 const factionCache = new Map();
 
+const rawKeywords = (faction) => rawOf(faction)?.keywords ?? [];
+
+// Army roster rule, pinned by conformance/roster_validation cases:
+// - A faction with its own units lists them.
+// - A child faction (chapter of adeptus-astartes) lists the parent's records:
+//   chapter reprints (unit faction_keywords ∩ chapter keyword) replace the
+//   generic datasheet of the same name; generics without a reprint remain;
+//   records excluded via excluded_faction_keywords are barred; other chapters'
+//   units are out.
+// - A parentless faction that has children (adeptus-astartes) excludes
+//   chapter-locked records (faction_keywords beyond its own that name a child).
+function rosterUnits(scope) {
+  if (scope.rosterUnits) return scope.rosterUnits;
+  const { id, faction } = scope;
+  const own = faction ? [...units].filter((u) => u.faction?.id === id) : [];
+  let roster = own;
+  if (faction) {
+    const FK = rawKeywords(faction);
+    const pid = rawOf(faction).parent_faction_id;
+    const parent = pid ? factions.find(pid) ?? null : null;
+    if (parent) {
+      const PK = new Set(rawKeywords(parent));
+      const chapterKw = FK.filter((k) => !PK.has(k));
+      const excluded = (u) => (rawOf(u).excluded_faction_keywords ?? []).some((k) => FK.includes(k));
+      const fkOf = (u) => rawOf(u).faction_keywords ?? [];
+      const parentUnits = [...units].filter((u) => u.faction?.id === parent.id);
+      const reprints = parentUnits.filter((u) => !excluded(u) && fkOf(u).some((k) => chapterKw.includes(k)));
+      const reprintNames = new Set(reprints.map((u) => u.name));
+      const generics = parentUnits.filter(
+        (u) => !excluded(u) && fkOf(u).every((k) => PK.has(k)) && !reprintNames.has(u.name),
+      );
+      roster = [...own, ...reprints, ...generics];
+    } else {
+      // Parentless faction with children: bar chapter-locked records.
+      const children = [...factions].filter((f) => rawOf(f).parent_faction_id === id);
+      const childKw = new Set(
+        children.flatMap((c) => rawKeywords(c).filter((k) => !FK.includes(k))),
+      );
+      if (childKw.size > 0) {
+        roster = own.filter((u) => {
+          const extra = (rawOf(u).faction_keywords ?? []).filter((k) => !FK.includes(k));
+          return !extra.some((k) => childKw.has(k));
+        });
+      }
+    }
+  }
+  scope.rosterUnits = roster;
+  return roster;
+}
+
 function factionScope(key) {
   const id = resolveFactionKey(key);
   if (factionCache.has(id)) return factionCache.get(id);
@@ -56,7 +106,7 @@ function factionScope(key) {
   const detIds = new Set(factionDets.map((d) => d.id));
   const factionEnh = faction ? [...enhancements].filter((e) => detIds.has(e.detachment_id)) : [];
   const factionStrat = faction ? [...stratagems].filter((s) => detIds.has(s.detachment_id)) : [];
-  const scope = { id, faction, factionUnits, factionDets, factionEnh, factionStrat };
+  const scope = { id, faction, factionUnits, factionDets, factionEnh, factionStrat, rosterUnits: null };
   factionCache.set(id, scope);
   return scope;
 }
@@ -154,7 +204,7 @@ export function getData(key) {
       dpCost: d.detachment_points ?? 0,
       enhancements: enhByDet.get(d.id) ?? [],
     })),
-    units: scope.factionUnits.map((u) => {
+    units: rosterUnits(scope).map((u) => {
       const legacy = unitLegacy(u);
       legacy.leaderOf = [...(leaderOf.get(u.id) ?? [])];
       legacy.supportFor = [...(supportFor.get(u.id) ?? [])];
@@ -173,33 +223,34 @@ export function unitPoints(unit, modelCount, ordinal = 1, wargearCounts = new Ma
 
 // --- lenient resolution (imports, migration) ---------------------------------
 
-function matchLoose(records, name, nameOf) {
+function matchLoose(records, name, nameOf, loose = true) {
   const n = normName(name);
-  return (
+  const hit =
     records.find((r) => r.id === name || nameOf(r) === name) ??
-    records.find((r) => normName(nameOf(r)) === n) ??
+    records.find((r) => normName(nameOf(r)) === n);
+  if (hit || !loose) return hit ?? null;
+  return (
     records.find((r) => {
       const rn = normName(nameOf(r));
       return rn.includes(n) || n.includes(rn);
-    }) ??
-    null
+    }) ?? null
   );
 }
 
-export function resolveUnit(factionKey, nameOrId) {
-  return matchLoose(factionScope(factionKey).factionUnits, nameOrId, (u) => u.name);
+export function resolveUnit(factionKey, nameOrId, loose = true) {
+  return matchLoose(rosterUnits(factionScope(factionKey)), nameOrId, (u) => u.name, loose);
 }
 
-export function resolveDetachment(factionKey, name) {
-  return matchLoose(factionScope(factionKey).factionDets, name, (d) => d.name);
+export function resolveDetachment(factionKey, name, loose = true) {
+  return matchLoose(factionScope(factionKey).factionDets, name, (d) => d.name, loose);
 }
 
-export function resolveEnhancement(factionKey, name, detachmentId = null) {
+export function resolveEnhancement(factionKey, name, detachmentId = null, loose = true) {
   const scope = factionScope(factionKey);
   const pool = detachmentId
     ? scope.factionEnh.filter((e) => e.detachment_id === detachmentId)
     : scope.factionEnh;
-  return matchLoose(pool, name, (e) => e.name);
+  return matchLoose(pool, name, (e) => e.name, loose);
 }
 
 // --- legacy army migration ----------------------------------------------------
@@ -214,7 +265,9 @@ export function migrateLegacyArmy(saved) {
   const faction = resolveFactionKey(saved.faction);
   const warnings = [];
   const units = (saved.units ?? []).map((u) => {
-    const unit = resolveUnit(faction, u.unitName);
+    // Strict matching only: a substring misresolution would silently price the
+    // wrong datasheet. Unresolved units keep their old name + a warning.
+    const unit = resolveUnit(faction, u.unitName, false);
     if (!unit) warnings.push(`unit not found: ${u.unitName}`);
     return {
       id: u.id,
@@ -225,10 +278,10 @@ export function migrateLegacyArmy(saved) {
     };
   });
   const detachments = (saved.detachments ?? []).map((d) => {
-    const det = resolveDetachment(faction, d.name);
+    const det = resolveDetachment(faction, d.name, false);
     if (!det) warnings.push(`detachment not found: ${d.name}`);
     const enhancementIds = (d.enhancements ?? []).map((en) => {
-      const e = resolveEnhancement(faction, en, det?.id);
+      const e = resolveEnhancement(faction, en, det?.id, false);
       if (!e) warnings.push(`enhancement not found: ${en}`);
       return e?.id ?? null;
     });
@@ -383,6 +436,6 @@ function datasheetFor(u, factionId) {
 export async function getDatasheets(key) {
   const scope = factionScope(key);
   const out = {};
-  for (const u of scope.factionUnits) out[u.name.toUpperCase()] = datasheetFor(u, scope.id);
+  for (const u of rosterUnits(scope)) out[u.name.toUpperCase()] = datasheetFor(u, scope.id);
   return out;
 }

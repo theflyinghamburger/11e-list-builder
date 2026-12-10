@@ -1,4 +1,7 @@
-import { getFactionKeys } from '../data';
+import { getFactionKeys, getFactionMeta } from '../data';
+
+const displayName = (key) =>
+  key.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
 export default function ArmySetup({ faction, onSetFaction, pointLimit, onSetPointLimit }) {
   return (
@@ -7,7 +10,7 @@ export default function ArmySetup({ faction, onSetFaction, pointLimit, onSetPoin
         <label>Faction: </label>
         <select value={faction} onChange={(e) => onSetFaction(e.target.value)}>
           {[...getFactionKeys()].sort().map((key) => (
-            <option key={key} value={key}>{key.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}</option>
+            <option key={key} value={key}>{getFactionMeta(key)?.name ?? displayName(key)}</option>
           ))}
         </select>
       </div>
