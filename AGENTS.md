@@ -18,6 +18,7 @@ with official values scraped from the Munitorum Field Manual
 | `node scripts/fetch-mfm.js` | Scrape official points (40k-rules.warhammer-community.com) → `src/data/mfm-overrides.json`. Args: faction slugs, `--dry-run`, `--from-dir DIR` |
 | `node scripts/validate-data.js` | Dataset smoke check against the package; fails on unapplied MFM overrides (exit 1 on errors) |
 | `node scripts/test-40kdc.js` | Adapter self-check (faction scoping, leader/support oracle) |
+| `node scripts/test-attachments.js` | Leader/support attachment self-check: roles, eligibility, validation, roster round trip (assert-based) |
 | `node scripts/test-costs.js` | Tiered pricing self-check (assert-based) |
 | `node scripts/test-enhancements.js` | Per-bearer enhancements self-check: eligibility, v3→v4 migration, points, validation, roster round trip (assert-based) |
 | `node scripts/test-loadout.js` | Loadout views, state-v3 full loadouts, slot form/picks self-check (assert-based) |
@@ -52,10 +53,11 @@ No lint, typecheck, or test framework configured.
   the unit's full loadout (whole-unit counts, defaults included) and
   `unit.wargearPicks` the editor's slot picks (optional),
   `unit.enhancementId` the carried enhancement (detachments don't list
-  them). Older autosaves/imports migrate on load (`migrateArmy`: v1 → v2 ids
+  them), `unit.attachedTo` the instance id of the unit a Leader/Support
+  character is attached to. Older autosaves/imports migrate on load (`migrateArmy`: v1 → v2 ids
   → v3 completed loadouts → v4 enhancements on bearers; dropped picks land in
   `state.notices`).
-- `src/components/UnitConfigurator.jsx` — model count + wargear + enhancement editor
+- `src/components/UnitConfigurator.jsx` — model count + wargear + enhancement + attachment editor
   (MFM loadout slots via the adapter's `getLoadoutForm`/`loadoutFromPicks`),
   used by the unit browser's add form and the army list's Edit row.
 - `src/components/` — UI components. `App.jsx` wires layout: setup (top),

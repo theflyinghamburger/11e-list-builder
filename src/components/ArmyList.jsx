@@ -281,6 +281,11 @@ export default function ArmyList({ data, army, onRemoveUnit, onUpdateUnit, onDis
                     </button>
                   )}
                   {tierLabel}
+                  {unit.attachedTo && (
+                    <div className="wargear-detail">
+                      &#8627; attached to {army.units.find((u) => u.id === unit.attachedTo)?.unitName ?? '?'}
+                    </div>
+                  )}
                   {enhByUnit.has(unit.id) && (
                     <div className="enh-detail">
                       &#9733; {enhByUnit.get(unit.id).name} (+{enhByUnit.get(unit.id).pts})

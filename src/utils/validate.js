@@ -1,12 +1,9 @@
 import { loadedModule } from '../data/index.js';
 import { getDpBudget } from './dpBudget.js';
 
-// NOTE: 11e leader attachments are optional (a leader may be taken without a
-// bodyguard, and bodyguard squads need no leader). The package's checkRoster
-// does not enforce attachment presence, and neither does this validator — the
-// pre-migration MFM-driven add-time gating was a data-entry artifact that
-// blocked legal armies (e.g. Intercessor Squad). Attachment data still feeds
-// the datasheet "Led by / Supported by" display via the adapter.
+// Leader attachments: a Leader may attach to an eligible bodyguard or stay
+// alone; a Support character must attach (checkRoster: leader-must-attach).
+// unit.attachedTo (army instance id) maps to the roster's leader_attachment.
 
 // Battle sizes the package knows; 3000 has no package battle size, so the
 // local DP check below covers it.
@@ -33,7 +30,7 @@ function buildRoster(army, data, mod) {
       enhancement: u.enhancementId
         ? { id: u.enhancementId, raw_name: u.enhancementId, resolved: true, candidates: [] }
         : null,
-      leader_attachment: null,
+      leader_attachment: mod.leaderAttachmentOf(army, u),
       wargear: Object.entries(u.wargear || {})
         .filter(([id, count]) => count > 0 && knownIds.has(id))
         .map(([id, count]) => ({ ref: { id, raw_name: id, resolved: true, candidates: [] }, count })),
@@ -82,6 +79,8 @@ export function validateArmy(army, data) {
       if (u.enhancementId) out = out.split(u.enhancementId).join(mod.getEnhancementName(u.enhancementId));
     }
     if (unit?.unitId) out = out.split(unit.unitId).join(unit.unitName);
+    const bodyguard = unit?.attachedTo && (army.units || []).find((u) => u.id === unit.attachedTo);
+    if (bodyguard?.unitId) out = out.split(bodyguard.unitId).join(bodyguard.unitName);
     return out;
   };
   if (mod) {

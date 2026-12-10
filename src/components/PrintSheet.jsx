@@ -115,6 +115,9 @@ function Summary({ data, army, factionKey }) {
                 <td>
                   {u.unitName}
                   {tierLabel}
+                  {u.attachedTo && (
+                    <div className="ps-wargear">Attached to {army.units.find((x) => x.id === u.attachedTo)?.unitName ?? '?'}</div>
+                  )}
                   {assigned.filter((e) => e.unit === u).map((e) => (
                     <div key={e.id} className="ps-wargear">Enhancement: {e.name} (+{e.pts})</div>
                   ))}

@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { getUnitPoints } from '../utils/costs';
-import { getLoadoutView, getLoadoutForm, loadoutFromPicks, clampPicks, inferPicks, loadoutChanges, enhancementOptions, getEnhancementName } from '../data';
+import { getLoadoutView, getLoadoutForm, loadoutFromPicks, clampPicks, inferPicks, loadoutChanges, enhancementOptions, getEnhancementName, attachmentRole, bodyguardIds } from '../data';
 
-// Model count + wargear + enhancement editor for one unit, shared by the unit
+// Model count + wargear + enhancement + attachment editor for one unit, shared by the unit
 // browser's add form and the army list's Edit row. Emits { modelCount,
-// wargear, wargearPicks, enhancementId } (wargear = full loadout counts,
+// wargear, wargearPicks, enhancementId, attachedTo } (wargear = full loadout counts,
 // wargearPicks = the form state that made it).
 //
 // The wargear form comes from the unit's MFM loadout slots (see
@@ -166,12 +166,51 @@ function EnhancementPicker({ factionKey, unitData, army, selfId, value, onChange
   );
 }
 
+// Which unit in the army a Leader / Support character is attached to. Support
+// characters must attach (validation flags them until they do); Leaders may
+// stay alone. Eligible bodyguards come from the leader-attachment data plus
+// any the chosen enhancement grants.
+function AttachmentPicker({ factionKey, unitData, army, selfId, enhancementId, value, onChange }) {
+  const others = (army?.units || []).filter((u) => u.id !== selfId);
+  const rosterIds = [...others.map((u) => u.unitId), unitData.unitId];
+  const role = attachmentRole(factionKey, unitData.unitId, rosterIds);
+  if (!role) return null;
+  const allowed = bodyguardIds(factionKey, unitData.unitId, rosterIds, enhancementId);
+  const options = others.filter((u) => allowed.has(u.unitId));
+  const nth = (u) => {
+    const same = others.filter((x) => x.unitName === u.unitName);
+    return same.length > 1 ? ` #${same.indexOf(u) + 1}` : '';
+  };
+  const ledBy = (u) => others.filter((x) => x.attachedTo === u.id).map((x) => x.unitName);
+  return (
+    <div className="loadout-row">
+      <div className="loadout-row-title">{role === 'support' ? 'Attached to (Support — required)' : 'Attached to (Leader)'}</div>
+      {options.length > 0 || value ? (
+        <select className="slot-select" value={value || ''} onChange={(e) => onChange(e.target.value || undefined)} aria-label="Attached to">
+          <option value="">{role === 'support' ? 'Not attached' : 'Not attached (leads alone)'}</option>
+          {options.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.unitName}{nth(u)}{ledBy(u).length ? ` — with ${ledBy(u).join(', ')}` : ''}
+            </option>
+          ))}
+          {value && !options.some((u) => u.id === value) && (
+            <option value={value}>{others.find((u) => u.id === value)?.unitName ?? 'Removed unit'} (not eligible)</option>
+          )}
+        </select>
+      ) : (
+        <div className="slot-default">No unit in the army this character can attach to yet.</div>
+      )}
+    </div>
+  );
+}
+
 export default function UnitConfigurator({ factionKey, unitData, army, initial, ordinal, submitLabel, onSubmit, onCancel }) {
   const [state, setState] = useState(() => ({
     ...initialState(factionKey, unitData, initial),
     enhancementId: initial?.enhancementId,
+    attachedTo: initial?.attachedTo,
   }));
-  const { modelCount, picks, custom, plain, enhancementId } = state;
+  const { modelCount, picks, custom, plain, enhancementId, attachedTo } = state;
   const enhPts = enhancementId
     ? enhancementOptions(factionKey, unitData.unitId, (army?.detachments || []).map((d) => d.detachmentId))
       .find((e) => e.id === enhancementId)?.pts ?? 0
@@ -195,6 +234,7 @@ export default function UnitConfigurator({ factionKey, unitData, army, initial, 
     wargear,
     wargearPicks: form && !custom ? picks : undefined,
     enhancementId: enhancementId || undefined,
+    attachedTo: attachedTo || undefined,
   });
 
   return (
@@ -236,6 +276,16 @@ export default function UnitConfigurator({ factionKey, unitData, army, initial, 
         selfId={initial?.id}
         value={enhancementId}
         onChange={(id) => setState((s) => ({ ...s, enhancementId: id }))}
+      />
+
+      <AttachmentPicker
+        factionKey={factionKey}
+        unitData={unitData}
+        army={army}
+        selfId={initial?.id}
+        enhancementId={enhancementId}
+        value={attachedTo}
+        onChange={(id) => setState((s) => ({ ...s, attachedTo: id }))}
       />
 
       <div className="add-footer">

@@ -4,7 +4,8 @@ import { getData, loadedModule } from '../data';
 
 // Army state v4: units keyed by 40kdc unitId, detachments by detachmentId;
 // unit.wargear is the full loadout, unit.enhancementId the carried
-// enhancement. state.notices holds one-off migration messages. unitName/name
+// enhancement, unit.attachedTo the instance id of the unit a Leader/Support
+// character is attached to. state.notices holds one-off migration messages. unitName/name
 // are kept as display fallbacks (and for the .rosz export window) so
 // unresolved entries still render.
 function armyReducer(state, action) {
@@ -53,7 +54,17 @@ function armyReducer(state, action) {
       return { ...state, units: state.units.map((u) => (u.id === id ? { ...u, ...changes } : u)) };
     }
     case 'REMOVE_UNIT':
-      return { ...state, units: state.units.filter((u) => u.id !== action.payload) };
+      // Characters attached to the removed unit are left unattached.
+      return {
+        ...state,
+        units: state.units
+          .filter((u) => u.id !== action.payload)
+          .map((u) => {
+            if (u.attachedTo !== action.payload) return u;
+            const { attachedTo, ...rest } = u;
+            return rest;
+          }),
+      };
     case 'LOAD_ARMY':
       return { ...initialState, ...action.payload, detachments: action.payload.detachments || [] };
     case 'SET_NAME':

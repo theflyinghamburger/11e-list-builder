@@ -87,8 +87,15 @@ Build order 0 → 1 → 2 (the enhancement wargear check needs real loadouts).
 - [ ] Warlord selection (`bearer_cannot_be_warlord`, un-filter `no-warlord`).
 - [x] Tests: scripts/test-loadout.js, scripts/test-enhancements.js,
   test-yellowscribe.js (enhancements ride on bearers after NR import).
-- [ ] Leader attachment UI: checkRoster reports Support characters (e.g.
-  Lieutenant) that "must attach to a unit"; the app has no attach control yet.
+- [x] Leader / support attachment (done 2026-12-10): `unit.attachedTo` (army
+  instance id of the bodyguard). "Attached to" picker in UnitConfigurator for
+  units with an attachment role (`attachmentRole`, incl. conditional roles);
+  options are army units in `bodyguardIds` (leader-attachment data + roster
+  conditions + enhancement grants). Support characters show "required";
+  checkRoster flags leader-must-attach / leader-attachment-illegal on the
+  character's row. Removing a bodyguard detaches its characters. Roster
+  leader_attachment both ways (import maps the bodyguard datasheet to the
+  first instance not already led). scripts/test-attachments.js.
 - [ ] Damned Legionnaires (MFM, all Space Marine pages) has no 40kdc record to
   base it on — needs a datasheet upstream. Local additions (Blood Angels
   Chaplain with Jump Pack, Deathwatch Support Beacon Angelis) should also land

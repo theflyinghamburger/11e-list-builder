@@ -94,3 +94,11 @@ export function getEnhancementName(id) {
 export function loadoutGroups(key, unitId, modelCount, wargear) {
   return mod ? mod.loadoutGroups(key, unitId, modelCount, wargear) : [];
 }
+
+export function attachmentRole(key, unitId, rosterUnitIds) {
+  return mod ? mod.attachmentRole(key, unitId, rosterUnitIds) : null;
+}
+
+export function bodyguardIds(key, unitId, rosterUnitIds, enhancementId) {
+  return mod ? mod.bodyguardIds(key, unitId, rosterUnitIds, enhancementId) : new Set();
+}

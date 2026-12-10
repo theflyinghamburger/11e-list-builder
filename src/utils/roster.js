@@ -51,7 +51,7 @@ export function armyToRoster(army, data) {
       wargear: [...counts.entries()]
         .filter(([, count]) => count > 0)
         .map(([id, count]) => ({ ref: ref(id, id), count })),
-      leader_attachment: null,
+      leader_attachment: mod.leaderAttachmentOf(army, u),
     };
   });
   const detachments = (army.detachments || []).map((d) => ({
@@ -114,6 +114,19 @@ export function rosterToArmy(roster) {
       wargear,
       ...(enhancementId ? { enhancementId } : {}),
     };
+  });
+
+  // Attachments name the bodyguard datasheet; point each at an instance of it
+  // — the first not already led, else the first.
+  const led = new Set();
+  (roster.units || []).forEach((u, i) => {
+    const bgId = u.leader_attachment?.bodyguard_ref?.id;
+    if (!bgId) return;
+    const candidates = units.filter((x, j) => j !== i && x.unitId === bgId);
+    const target = candidates.find((x) => !led.has(x.id)) ?? candidates[0];
+    if (!target) return;
+    led.add(target.id);
+    units[i].attachedTo = target.id;
   });
 
   // Rosters may list only changed wargear; complete each unit's loadout.

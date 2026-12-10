@@ -655,6 +655,49 @@ export function inferPicks(form, wargear = {}) {
   return [...diff.values()].every((d) => d === 0) ? picks : null;
 }
 
+// --- leader / support attachment ---------------------------------------------------
+//
+// `unit.attachedTo` holds the army instance id of the bodyguard unit a Leader
+// or Support character is attached to. checkRoster requires Support
+// characters to attach (leader-must-attach) and checks each attachment's
+// legality (leader-attachment-illegal); a bodyguard is named by datasheet id.
+
+// 'leader' | 'support' | null for a unit in an army holding `rosterUnitIds`
+// (conditional roles, e.g. Cato Sicarius, depend on the army).
+export function attachmentRole(factionKey, unitId, rosterUnitIds = []) {
+  const view = getUnitView(factionKey, unitId);
+  if (!view) return null;
+  let role;
+  try { role = dataset.conditionalAttachmentRole(view.id, new Set(rosterUnitIds)); } catch { /* none */ }
+  return role ?? rawOf(view).attachment_role ?? null;
+}
+
+// Datasheet ids the unit may attach to in this army: the leader-attachment
+// data (with roster conditions) plus any granted by its enhancement.
+export function bodyguardIds(factionKey, unitId, rosterUnitIds = [], enhancementId = null) {
+  const view = getUnitView(factionKey, unitId);
+  if (!view) return new Set();
+  let ids = [];
+  try {
+    ids = dataset.forGameMode('all').bodyguardsAttachableFrom(view.id, undefined, new Set(rosterUnitIds)).map((v) => v.id);
+  } catch { /* no attachment data */ }
+  const granted = enhancementId ? rawOf(enhancementRecord(enhancementId))?.attachment_bodyguard_ids ?? [] : [];
+  return new Set([...ids, ...granted]);
+}
+
+// The roster model's leader_attachment for an army unit, or null.
+export function leaderAttachmentOf(army, unit) {
+  if (!unit?.attachedTo) return null;
+  const bodyguard = (army.units ?? []).find((u) => u.id === unit.attachedTo);
+  if (!bodyguard?.unitId) return null;
+  const role = attachmentRole(army.faction, unit.unitId, (army.units ?? []).map((u) => u.unitId)) ?? 'leader';
+  return {
+    bodyguard_ref: { id: bodyguard.unitId, raw_name: bodyguard.unitName, resolved: true, candidates: [] },
+    role,
+    provisional: false,
+  };
+}
+
 // --- enhancements (per bearer) ---------------------------------------------------
 //
 // State v4: an enhancement is carried by a unit (`unit.enhancementId`, at most
