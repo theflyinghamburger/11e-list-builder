@@ -804,6 +804,22 @@ body {
   color: #d98f8f;
 }
 
+.app-footer {
+  padding: 10px 16px;
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--parchment-dim);
+  border-top: 1px solid var(--bronze-border);
+}
+
+.app-footer a {
+  color: var(--gold);
+  text-decoration: none;
+  border-bottom: 1px solid var(--gold-dim);
+}
+
+.app-footer a:hover { color: var(--parchment-bright); }
+
 .total-cost {
   color: var(--gold);
   font-weight: 600;

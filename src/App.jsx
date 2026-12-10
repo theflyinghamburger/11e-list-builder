@@ -109,6 +109,10 @@ function App() {
           onClose={() => setDsView(null)}
         />
       )}
+      <footer className="app-footer">
+        Powered by{' '}
+        <a href="https://40kdc.alpacasoft.dev" target="_blank" rel="noopener noreferrer">40kdc-data</a>
+      </footer>
       </div>
       <div className="side-banner" />
       <footer className="bottom-banner" />
