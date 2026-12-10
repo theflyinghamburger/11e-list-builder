@@ -26,7 +26,7 @@ function buildRoster(army, data, mod) {
     return {
       ref: { id: u.unitId ?? null, raw_name: u.unitName, resolved: !!u.unitId, candidates: [] },
       model_count: u.modelCount,
-      is_warlord: false,
+      is_warlord: !!u.id && u.id === army.warlordId,
       enhancement: u.enhancementId
         ? { id: u.enhancementId, raw_name: u.enhancementId, resolved: true, candidates: [] }
         : null,
@@ -68,9 +68,8 @@ export function validateArmy(army, data) {
 
   // Package army legality: rule of three, warlord, detachment restrictions,
   // unit minimums, force disposition.
-  // Filters: 'no-warlord' is a real upstream rule but the app has no warlord
-  // tracking (follow-up: warlord UI); 'detachment-points-over' duplicates the
-  // local DP check above when both fire.
+  // Filters: 'detachment-points-over' duplicates the local DP check above
+  // when both fire; 'no-warlord' waits until the army has a unit to lead it.
   const mod = loadedModule();
   // Checker messages name records by id; show the bearer / enhancement names.
   const named = (msg, unit) => {
@@ -79,6 +78,11 @@ export function validateArmy(army, data) {
       if (u.enhancementId) out = out.split(u.enhancementId).join(mod.getEnhancementName(u.enhancementId));
     }
     if (unit?.unitId) out = out.split(unit.unitId).join(unit.unitName);
+    // Army-wide messages list datasheet ids ("the Warlord must be one of: …");
+    // longest first so "captain" doesn't clip "captain-on-bike".
+    const ids = [...new Map((army.units || []).filter((u) => u.unitId).map((u) => [u.unitId, u.unitName]))]
+      .sort((a, b) => b[0].length - a[0].length);
+    for (const [id, name] of ids) out = out.split(id).join(name);
     const bodyguard = unit?.attachedTo && (army.units || []).find((u) => u.id === unit.attachedTo);
     if (bodyguard?.unitId) out = out.split(bodyguard.unitId).join(bodyguard.unitName);
     return out;
@@ -89,7 +93,7 @@ export function validateArmy(army, data) {
       const dpIssue = issues.some((i) => i.type === 'dp');
       for (const v of legality.army || []) {
         if (v.severity !== 'error') continue;
-        if (v.code === 'no-warlord') continue;
+        if (v.code === 'no-warlord' && !(army.units || []).length) continue;
         if (v.code === 'detachment-points-over' && dpIssue) continue;
         // Army-level checks that concern one unit (enhancements, ...) carry
         // its index; attribute them so the unit row is highlighted.
@@ -98,7 +102,7 @@ export function validateArmy(army, data) {
           unitId: target?.id ?? 'roster',
           unitName: target?.unitName ?? 'Army construction',
           type: v.code,
-          reason: named(v.message, target),
+          reason: v.code === 'no-warlord' ? 'Choose a Warlord: use the ♛ button on a character' : named(v.message, target),
         });
       }
       for (const u of legality.units || []) {

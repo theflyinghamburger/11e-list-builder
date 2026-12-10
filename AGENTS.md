@@ -23,6 +23,7 @@ with official values scraped from the Munitorum Field Manual
 | `node scripts/test-enhancements.js` | Per-bearer enhancements self-check: eligibility, v3→v4 migration, points, validation, roster round trip (assert-based) |
 | `node scripts/test-loadout.js` | Loadout views, state-v3 full loadouts, slot form/picks self-check (assert-based) |
 | `node scripts/test-sections.js` | Unit section grouping self-check (assert-based) |
+| `node scripts/test-warlord.js` | Warlord selection self-check: eligibility, validation, roster round trip (assert-based) |
 | `node scripts/test-yellowscribe.js` | Roster import/export self-check vs real NR fixtures (assert-based) |
 
 No lint, typecheck, or test framework configured.
@@ -54,7 +55,8 @@ No lint, typecheck, or test framework configured.
   `unit.wargearPicks` the editor's slot picks (optional),
   `unit.enhancementId` the carried enhancement (detachments don't list
   them), `unit.attachedTo` the instance id of the unit a Leader/Support
-  character is attached to. Older autosaves/imports migrate on load (`migrateArmy`: v1 → v2 ids
+  character is attached to; `army.warlordId` the Warlord's instance id.
+  Older autosaves/imports migrate on load (`migrateArmy`: v1 → v2 ids
   → v3 completed loadouts → v4 enhancements on bearers; dropped picks land in
   `state.notices`).
 - `src/components/UnitConfigurator.jsx` — model count + wargear + enhancement + attachment editor

@@ -655,6 +655,27 @@ export function inferPicks(form, wargear = {}) {
   return [...diff.values()].every((d) => d === 0) ? picks : null;
 }
 
+// --- warlord -----------------------------------------------------------------------
+//
+// `army.warlordId` holds the instance id of the Warlord (one per army, so
+// checkRoster's multiple-warlords can't arise). canBeWarlord mirrors the
+// checker's per-unit rules so the UI only offers units that may lead; the
+// army-wide ones (Supreme Commander, a detachment's mandatory Warlord, an
+// enhancement that bars its bearer) are reported by checkRoster.
+
+export function canBeWarlord(factionKey, unitId, detachmentIds = []) {
+  const view = getUnitView(factionKey, unitId);
+  if (!view) return false;
+  const raw = rawOf(view);
+  const rows = dataset.compositionByUnit.get(`${raw.faction_id}::${raw.id}`)?.models ?? [];
+  const named = new Set(factionScope(factionKey).factionDets
+    .filter((d) => detachmentIds.includes(d.id))
+    .flatMap((d) => [...(rawOf(d).mandatory_warlord_datasheet_ids ?? []), ...(rawOf(d).granted_warlord_datasheet_ids ?? [])]));
+  if (rows.length && rows.every((m) => m.cannot_be_warlord === true) && !named.has(raw.id)) return false;
+  const isCharacter = raw.role === 'character' || raw.role === 'epic-hero' || (raw.keywords ?? []).includes('Character');
+  return isCharacter || rows.some((m) => m.can_be_non_character_warlord === true);
+}
+
 // --- leader / support attachment ---------------------------------------------------
 //
 // `unit.attachedTo` holds the army instance id of the bodyguard unit a Leader

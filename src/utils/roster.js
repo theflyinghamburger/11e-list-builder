@@ -45,7 +45,7 @@ export function armyToRoster(army, data) {
       ref: ref(u.unitId, u.unitName),
       model_count: u.modelCount,
       points,
-      is_warlord: false,
+      is_warlord: !!u.id && u.id === army.warlordId,
       enhancement: u.enhancementId ? ref(u.enhancementId, enhName(u.enhancementId)) : null,
       enhancement_points: u.enhancementId ? enhPts(u.enhancementId) : null,
       wargear: [...counts.entries()]
@@ -129,6 +129,8 @@ export function rosterToArmy(roster) {
     units[i].attachedTo = target.id;
   });
 
+  const warlord = units[(roster.units || []).findIndex((u) => u.is_warlord)];
+
   // Rosters may list only changed wargear; complete each unit's loadout.
   const army = mod.migrateArmyLoadouts({
     version: 2,
@@ -137,6 +139,7 @@ export function rosterToArmy(roster) {
     pointLimit: POINTS_FOR_BATTLE_SIZE[roster.battle_size] ?? roster.points?.declared_limit ?? 2000,
     detachments,
     units,
+    ...(warlord ? { warlordId: warlord.id } : {}),
   });
   return { ...army, version: 4 };
 }
