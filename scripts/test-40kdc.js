@@ -1,7 +1,6 @@
 // Self-check for the 40kdc-data adapter (src/data/40kdc.js).
 // Run: node scripts/test-40kdc.js
 import assert from 'node:assert';
-import { readFileSync } from 'node:fs';
 import {
   getFactionKeys, resolveFactionKey, getData, getRules, getDatasheets,
   resolveUnit, resolveDetachment, resolveEnhancement, migrateLegacyArmy,
@@ -77,24 +76,12 @@ assert.ok(sheetWithWeapons, 'at least one datasheet has weapon profiles');
 const anyProfile = sheetWithWeapons.profiles[0];
 assert.ok(anyProfile.headers.length > 0 && anyProfile.rows.length > 0, 'profile table has headers + rows');
 
-// 7. Leader/support inversion vs the old MFM-scraped data (oracle comparison)
-const oldAdmech = JSON.parse(readFileSync(new URL('../src/data/adeptus-mechanicus.json', import.meta.url), 'utf8'));
-const oldPairs = [];
-for (const u of oldAdmech.units) {
-  for (const t of [...(u.leaderOf || []), ...(u.supportFor || [])]) oldPairs.push(`${u.name} -> ${t}`);
-}
-const newUnits = getData('adeptus-mechanicus').units;
-let covered = 0;
-for (const u of oldAdmech.units) {
-  const nu = newUnits.find((x) => x.name === u.name);
-  if (!nu) continue;
-  const targets = new Set([...nu.leaderOf, ...nu.supportFor]);
-  for (const t of [...(u.leaderOf || []), ...(u.supportFor || [])]) {
-    if (targets.has(t)) covered += 1;
-  }
-}
-console.log(`leader/support oracle: ${covered}/${oldPairs.length} old pairs present in 40kdc attachments`);
-assert.ok(covered > 0, 'adapter leader/support data is non-empty');
+// 7. Leader/support inversion is populated. (This used to be an oracle
+// comparison against the old MFM-scraped JSON; those files are gone
+// post-migration — the package's leader-attachments are the source now.)
+const admechUnits = getData('adeptus-mechanicus').units;
+const withAttachments = admechUnits.filter((u) => u.leaderOf.length > 0 || u.supportFor.length > 0);
+assert.ok(withAttachments.length > 0, 'adapter leader/support data is non-empty');
 
 // 8. Legacy army migration (old faction keys, UPPERCASE detachment names)
 const legacyArmy = {
