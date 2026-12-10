@@ -105,6 +105,11 @@ assert.equal(loadoutFromPicks(sac10, { [halberd.key]: { [hKey]: 99 } })['anointe
 const sac5 = getLoadoutForm('adepta-sororitas', 'celestian-sacresants', 5);
 assert.deepEqual(clampPicks(sac5, { [halberd.key]: { [hKey]: 9 }, bogus: { x: 1 } }), { [halberd.key]: { [hKey]: 4 } });
 
+// choices are unique per slot (the dump repeats some Lieutenant bundles)
+for (const slot of getLoadoutForm('adeptus-astartes', 'lieutenant', 1).rows.flatMap((r) => r.slots)) {
+  assert.equal(new Set(slot.choices.map((c) => c.key)).size, slot.choices.length);
+}
+
 // 6. inferPicks recovers picks from counts (imports / pre-editor saves).
 assert.deepEqual(loadoutFromPicks(isqForm, inferPicks(isqForm, isqCounts)), isqCounts);
 const skForm = getLoadoutForm('adeptus-mechanicus', 'skorpius-disintegrator', 1);

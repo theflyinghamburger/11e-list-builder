@@ -19,7 +19,7 @@
 import {
   dataset, units, factions, detachments, enhancements, stratagems,
   weapons, wargear, abilities,
-  baseUnitPoints, wargearPoints, checkRoster, normalizeName,
+  baseUnitPoints, wargearPoints, checkRoster, normalizeName, canTakeEnhancement,
   importBattleScribe, tryImportRoster, exportRoster,
 } from '@alpaca-software/40kdc-data';
 import { normName } from '../utils/costs.js';
@@ -551,7 +551,11 @@ export function getLoadoutForm(factionKey, unitId, modelCount) {
     const rowModels = model == null ? 1 : models.get(model) ?? 0;
     if (!rowModels) return;
     const stock = modelStock(rules, model);
-    const choices = slot.choices.map((items) => ({ key: itemsKey(items), items, label: label(items) }));
+    // The dump repeats some bundles within a slot (Lieutenant); keep the first.
+    const seen = new Set();
+    const choices = slot.choices
+      .map((items) => ({ key: itemsKey(items), items, label: label(items) }))
+      .filter((c) => !seen.has(c.key) && seen.add(c.key));
     // The swap default: the largest choice the model already carries.
     const def = choices.filter((c) => c.items.length && within(c.items, stock))
       .sort((a, b) => b.items.length - a.items.length)[0];
@@ -649,6 +653,70 @@ export function inferPicks(form, wargear = {}) {
     }
   }
   return [...diff.values()].every((d) => d === 0) ? picks : null;
+}
+
+// --- enhancements (per bearer) ---------------------------------------------------
+//
+// State v4: an enhancement is carried by a unit (`unit.enhancementId`, at most
+// one per unit — the roster model's rule); detachments no longer list them.
+
+function enhancementRecord(id) {
+  try { return enhancements.get(id) ?? null; } catch {
+    return [...enhancements].find((e) => e.id === id) ?? null;
+  }
+}
+
+export function getEnhancementName(id) {
+  return enhancementRecord(id)?.name ?? id;
+}
+
+// Enhancements from `detachmentIds` the unit may carry (canTakeEnhancement:
+// Character / Upgrade, Epic Hero, excluded models, keyword groups, required
+// abilities, exclusion keywords). Usage limits (max_targets) and required
+// wargear are the caller's / checkRoster's.
+export function enhancementOptions(factionKey, unitId, detachmentIds) {
+  const view = getUnitView(factionKey, unitId);
+  if (!view) return [];
+  const dets = new Set(detachmentIds);
+  return factionScope(factionKey).factionEnh
+    .filter((e) => dets.has(e.detachment_id))
+    .filter((e) => {
+      try { return canTakeEnhancement(dataset, rawOf(e), view); } catch { return false; }
+    })
+    .map((e) => ({
+      id: e.id,
+      name: e.name,
+      pts: e.cost ?? 0,
+      detachmentId: e.detachment_id,
+      maxTargets: rawOf(e).max_targets ?? 1,
+    }));
+}
+
+// v3 → v4: detachment-level enhancement picks move onto bearers — the most
+// constrained pick first (fewest eligible units), each to the first eligible
+// unit in army order not already carrying one. Picks left with no bearer are
+// dropped and reported in `warnings`.
+export function migrateEnhancements(army) {
+  if (!army) return { army, warnings: [] };
+  const faction = resolveFactionKey(army.faction);
+  const warnings = [];
+  const units = (army.units ?? []).map((u) => ({ ...u }));
+  const canBear = (rec, u) => {
+    const view = u.unitId ? getUnitView(faction, u.unitId) : null;
+    try { return !!(view && rec && canTakeEnhancement(dataset, rawOf(rec), view)); } catch { return false; }
+  };
+  const picks = (army.detachments ?? [])
+    .flatMap((d) => (d.enhancementIds ?? []).filter(Boolean))
+    .map((id) => ({ id, rec: enhancementRecord(id) }))
+    .map((p) => ({ ...p, options: units.filter((u) => canBear(p.rec, u)).length }))
+    .sort((a, b) => a.options - b.options);
+  for (const { id, rec } of picks) {
+    const bearer = units.find((u) => !u.enhancementId && canBear(rec, u));
+    if (bearer) bearer.enhancementId = id;
+    else warnings.push(`${rec?.name ?? id}: no eligible character without an enhancement — removed`);
+  }
+  const detachments = (army.detachments ?? []).map(({ enhancementIds, ...d }) => d);
+  return { army: { ...army, version: 4, units, detachments }, warnings };
 }
 
 // v2 → v3: complete every unit's wargear into its full loadout.

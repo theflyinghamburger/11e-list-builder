@@ -29,7 +29,9 @@ function RuleBlocks({ rules }) {
     ));
 }
 
-export default function DetachmentSelector({ data, detachments, pointLimit, rules, onAddDetachment, onRemoveDetachment, onUpdateEnhancements }) {
+// Enhancements are assigned per unit (in the unit editor); the detachment
+// panel lists each one with its bearer, read-only.
+export default function DetachmentSelector({ data, detachments, units, pointLimit, rules, onAddDetachment, onRemoveDetachment }) {
   const [showBrowser, setShowBrowser] = useState(false);
   const [expandedEnh, setExpandedEnh] = useState(null);
   const [showArmyRules, setShowArmyRules] = useState(false);
@@ -59,16 +61,10 @@ export default function DetachmentSelector({ data, detachments, pointLimit, rule
 
   const handleAdd = (detData) => {
     if (currentDp + detData.dpCost > budget) return;
-    onAddDetachment({ detachmentId: detData.id, enhancementIds: [] });
+    onAddDetachment({ detachmentId: detData.id });
   };
 
-  const toggleEnhancement = (detachmentId, enhId) => {
-    const current = detachments.find((d) => d.detachmentId === detachmentId)?.enhancementIds || [];
-    const next = current.includes(enhId)
-      ? current.filter((e) => e !== enhId)
-      : [...current, enhId];
-    onUpdateEnhancements(detachmentId, next);
-  };
+  const bearersOf = (enhId) => (units || []).filter((u) => u.enhancementId === enhId);
 
   const canAddMore = currentDp < budget;
   const armyRules = rules?.armyRules || [];
@@ -110,7 +106,7 @@ export default function DetachmentSelector({ data, detachments, pointLimit, rule
                 detBlock.stratagems.length > 0 ||
                 detBlock.errata.length > 0);
             const rulesOpen = openRules === det.detachmentId;
-            const enhTotal = detData.enhancements.filter((e) => det.enhancementIds?.includes(e.id)).reduce((s, e) => s + e.pts, 0);
+            const enhTotal = detData.enhancements.reduce((s, e) => s + e.pts * bearersOf(e.id).length, 0);
             const isExpanded = expandedEnh === det.detachmentId;
 
             return (
@@ -134,24 +130,23 @@ export default function DetachmentSelector({ data, detachments, pointLimit, rule
                     {isExpanded && (
                       <div className="enh-list">
                         {detData.enhancements.map((enh) => {
-                          const active = det.enhancementIds?.includes(enh.id);
+                          const bearers = bearersOf(enh.id);
                           const enhInfo = findEnh(detBlock, enh.name);
                           return (
-                            <label
+                            <div
                               key={enh.id}
-                              className={`enh-item ${active ? 'active' : ''}`}
+                              className={`enh-item enh-readonly ${bearers.length ? 'active' : ''}`}
                               title={enhInfo ? (enhInfo.flavor ? enhInfo.flavor + '\n\n' : '') + enhInfo.text : undefined}
                             >
-                              <input
-                                type="checkbox"
-                                checked={active}
-                                onChange={() => toggleEnhancement(det.detachmentId, enh.id)}
-                              />
                               <span className="enh-name">{enh.name}</span>
+                              <span className="enh-bearer">
+                                {bearers.length ? `→ ${bearers.map((u) => u.unitName).join(', ')}` : 'unassigned'}
+                              </span>
                               <span className="enh-cost">+{enh.pts} pts</span>
-                            </label>
+                            </div>
                           );
                         })}
+                        <div className="enh-hint">Assign enhancements from a character&apos;s edit (✎) or add form.</div>
                       </div>
                     )}
                   </div>

@@ -1,12 +1,12 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { getData, loadoutChanges } from '../data';
-import { getUnitPoints, getEnhancementPoints } from '../utils/costs';
+import { getUnitPoints, getEnhancementPoints, assignedEnhancements } from '../utils/costs';
 import { validateArmy } from '../utils/validate';
 import { armyToRosz, importRosterFile, importRosterJson, rosterToArmy, getYellowScribeCode } from '../utils/roster';
 import { PROXY, armyFromCode } from '../utils/yellowscribe';
 import UnitConfigurator from './UnitConfigurator';
 
-export default function ArmyList({ data, army, onRemoveUnit, onUpdateUnit, onLoadArmy, onSetName, onShowDatasheet }) {
+export default function ArmyList({ data, army, onRemoveUnit, onUpdateUnit, onDismissNotices, onLoadArmy, onSetName, onShowDatasheet }) {
   const [editingId, setEditingId] = useState(null);
   const fileInputRef = useRef(null);
   const [name, setName] = useState(army.name || '');
@@ -60,7 +60,8 @@ export default function ArmyList({ data, army, onRemoveUnit, onUpdateUnit, onLoa
   const issues = validateArmy(army, data);
   const issueIds = new Set(issues.map((i) => i.unitId));
 
-  const detPts = getEnhancementPoints(data, army.detachments);
+  const detPts = getEnhancementPoints(data, army);
+  const enhByUnit = new Map(assignedEnhancements(data, army).map((e) => [e.unit.id, e]));
   const grandTotal = totalPoints + detPts;
 
   return (
@@ -223,11 +224,11 @@ export default function ArmyList({ data, army, onRemoveUnit, onUpdateUnit, onLoa
               <div key={det.detachmentId} className="det-entry">
                 <strong>{detData.name}</strong>
                 <span>DP: {detData.dpCost}</span>
-                {det.enhancementIds?.length > 0 && (
+                {[...enhByUnit.values()].some((e) => e.detachmentId === det.detachmentId) && (
                   <div className="det-enhancements">
-                    {det.enhancementIds.map((id) => (
-                      <span key={id} className="enh-tag">
-                        {detData.enhancements.find((e) => e.id === id)?.name ?? id}
+                    {[...enhByUnit.values()].filter((e) => e.detachmentId === det.detachmentId).map((e) => (
+                      <span key={e.unit.id} className="enh-tag">
+                        {e.name} → {e.unit.unitName}
                       </span>
                     ))}
                   </div>
@@ -280,6 +281,11 @@ export default function ArmyList({ data, army, onRemoveUnit, onUpdateUnit, onLoa
                     </button>
                   )}
                   {tierLabel}
+                  {enhByUnit.has(unit.id) && (
+                    <div className="enh-detail">
+                      &#9733; {enhByUnit.get(unit.id).name} (+{enhByUnit.get(unit.id).pts})
+                    </div>
+                  )}
                   {loadoutChanges(army.faction, unit.unitId, unit.modelCount, unit.wargear).map((c) => (
                     <div key={c.id} className="wargear-detail">
                       {c.name} x{c.count}
@@ -306,6 +312,7 @@ export default function ArmyList({ data, army, onRemoveUnit, onUpdateUnit, onLoa
                     <UnitConfigurator
                       factionKey={army.faction}
                       unitData={unitData}
+                      army={army}
                       initial={unit}
                       ordinal={ordinal}
                       submitLabel="Save"
@@ -350,10 +357,19 @@ export default function ArmyList({ data, army, onRemoveUnit, onUpdateUnit, onLoa
         </div>
       )}
 
-     {issues.length > 0 && (
+      {army.notices?.length > 0 && (
         <div className="validation-issues">
-          {issues.map((issue) => (
-            <div key={issue.unitId} className="validation-issue">
+          {army.notices.map((n, i) => (
+            <div key={i} className="validation-issue">{n}</div>
+          ))}
+          <button className="model-btn" onClick={onDismissNotices}>Dismiss</button>
+        </div>
+      )}
+
+      {issues.length > 0 && (
+        <div className="validation-issues">
+          {issues.map((issue, i) => (
+            <div key={`${issue.unitId}:${issue.type}:${i}`} className="validation-issue">
               <strong>{issue.unitName}</strong> — {issue.reason}
             </div>
           ))}

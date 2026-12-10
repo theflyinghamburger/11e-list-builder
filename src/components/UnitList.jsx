@@ -3,7 +3,7 @@ import { getUnitPoints } from '../utils/costs';
 import { groupUnits } from '../utils/sections';
 import UnitConfigurator from './UnitConfigurator';
 
-export default function UnitList({ data, factionKey, units, onAddUnit, onShowDatasheet }) {
+export default function UnitList({ data, factionKey, army, onAddUnit, onShowDatasheet }) {
   const [search, setSearch] = useState('');
   const [expandedUnit, setExpandedUnit] = useState(null);
   const [collapsed, setCollapsed] = useState(new Set());
@@ -21,7 +21,7 @@ export default function UnitList({ data, factionKey, units, onAddUnit, onShowDat
     u.modelOptions?.length && u.name.toLowerCase().includes(search.toLowerCase())
   );
 
-  const copyCount = (unitId) => units.filter((u) => u.unitId === unitId).length;
+  const copyCount = (unitId) => army.units.filter((u) => u.unitId === unitId).length;
 
   const renderUnit = (unitData) => {
     const isExpanded = expandedUnit === unitData.unitId;
@@ -50,6 +50,7 @@ export default function UnitList({ data, factionKey, units, onAddUnit, onShowDat
           <UnitConfigurator
             factionKey={factionKey}
             unitData={unitData}
+            army={army}
             ordinal={nextOrdinal}
             submitLabel="Add to Army"
             onSubmit={(config) => {

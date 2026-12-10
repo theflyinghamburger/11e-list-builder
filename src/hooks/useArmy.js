@@ -2,9 +2,11 @@ import { useReducer, useEffect } from 'react';
 import { getDpBudget } from '../utils/dpBudget';
 import { getData, loadedModule } from '../data';
 
-// Army state v3: units keyed by 40kdc unitId, detachments by detachmentId,
-// enhancements by enhancementId; unit.wargear is the full loadout. unitName/name are kept as display fallbacks
-// (and for the .rosz export window) so unresolved entries still render.
+// Army state v4: units keyed by 40kdc unitId, detachments by detachmentId;
+// unit.wargear is the full loadout, unit.enhancementId the carried
+// enhancement. state.notices holds one-off migration messages. unitName/name
+// are kept as display fallbacks (and for the .rosz export window) so
+// unresolved entries still render.
 function armyReducer(state, action) {
   switch (action.type) {
     case 'SET_POINT_LIMIT': {
@@ -13,7 +15,7 @@ function armyReducer(state, action) {
     case 'SET_FACTION':
       return { ...initialState, faction: action.payload };
     case 'ADD_DETACHMENT': {
-      const { detachmentId, enhancementIds } = action.payload;
+      const { detachmentId } = action.payload;
       if (state.detachments.some((d) => d.detachmentId === detachmentId)) return state;
       const factionData = getData(state.faction);
       const det = factionData?.detachments?.find((d) => d.id === detachmentId);
@@ -25,18 +27,25 @@ function armyReducer(state, action) {
       if (currentDp + det.dpCost > getDpBudget(state.pointLimit)) return state;
       return {
         ...state,
-        detachments: [...state.detachments, { detachmentId, name: det.name, enhancementIds: enhancementIds || [] }],
+        detachments: [...state.detachments, { detachmentId, name: det.name }],
       };
     }
-    case 'REMOVE_DETACHMENT':
-      return { ...state, detachments: state.detachments.filter((d) => d.detachmentId !== action.payload) };
-    case 'UPDATE_DETACHMENT_ENHANCEMENTS':
+    case 'REMOVE_DETACHMENT': {
+      // Bearers lose enhancements that came from the removed detachment.
+      const det = getData(state.faction)?.detachments?.find((d) => d.id === action.payload);
+      const gone = new Set((det?.enhancements || []).map((e) => e.id));
       return {
         ...state,
-        detachments: state.detachments.map((d) =>
-          d.detachmentId === action.payload.detachmentId ? { ...d, enhancementIds: action.payload.enhancementIds } : d
-        ),
+        detachments: state.detachments.filter((d) => d.detachmentId !== action.payload),
+        units: state.units.map((u) => {
+          if (!gone.has(u.enhancementId)) return u;
+          const { enhancementId, ...rest } = u;
+          return rest;
+        }),
       };
+    }
+    case 'DISMISS_NOTICES':
+      return { ...state, notices: [] };
     case 'ADD_UNIT':
       return { ...state, units: [...state.units, action.payload] };
     case 'UPDATE_UNIT': {
@@ -61,14 +70,22 @@ function armyReducer(state, action) {
 //    with a console warning rather than a silent guess.
 //  v2: unit.wargear held only priced extras → v3 full loadout (defaults
 //    filled in via the package loadout rules).
+//  v3: enhancements listed per detachment → v4 carried by units
+//    (unit.enhancementId). Picks with no eligible bearer are dropped and
+//    surfaced in state.notices.
 function migrateArmy(mod, saved, label) {
   let army = saved;
-  if (army.version !== 2 && army.version !== 3) {
+  if (![2, 3, 4].includes(army.version)) {
     const { migrationWarnings, ...migrated } = mod.migrateLegacyArmy(army);
     if (migrationWarnings?.length) console.warn(`${label}:`, migrationWarnings.join('; '));
     army = { ...migrated, version: 2 };
   }
   if (army.version === 2) army = mod.migrateArmyLoadouts(army);
+  if (army.version === 3) {
+    const { army: migrated, warnings } = mod.migrateEnhancements(army);
+    if (warnings.length) console.warn(`${label}:`, warnings.join('; '));
+    army = warnings.length ? { ...migrated, notices: [...(migrated.notices || []), ...warnings] } : migrated;
+  }
   // Defensive: current states already carry canonical faction ids.
   const faction = mod.resolveFactionKey(army.faction);
   if (faction !== army.faction) army = { ...army, faction };
@@ -76,7 +93,7 @@ function migrateArmy(mod, saved, label) {
 }
 
 const initialState = {
-  version: 3,
+  version: 4,
   faction: 'adeptus-mechanicus',
   pointLimit: 2000,
   name: '',
@@ -122,13 +139,13 @@ export function useArmy() {
     setFaction: (faction) => dispatch({ type: 'SET_FACTION', payload: faction }),
     addDetachment: (det) => dispatch({ type: 'ADD_DETACHMENT', payload: det }),
     removeDetachment: (detachmentId) => dispatch({ type: 'REMOVE_DETACHMENT', payload: detachmentId }),
-    updateDetachmentEnhancements: (detachmentId, enhancementIds) => dispatch({ type: 'UPDATE_DETACHMENT_ENHANCEMENTS', payload: { detachmentId, enhancementIds } }),
+    dismissNotices: () => dispatch({ type: 'DISMISS_NOTICES' }),
     addUnit: (unit) => dispatch({ type: 'ADD_UNIT', payload: unit }),
     updateUnit: (id, changes) => dispatch({ type: 'UPDATE_UNIT', payload: { id, changes } }),
     removeUnit: (id) => dispatch({ type: 'REMOVE_UNIT', payload: id }),
     setName: (n) => dispatch({ type: 'SET_NAME', payload: n }),
     // Imports (JSON/.ros/.rosz/TTS code) may arrive in an older shape;
-    // migrate them here so every consumer sees v3 state.
+    // migrate them here so every consumer sees v4 state.
     loadArmy: (s) => {
       const mod = loadedModule();
       dispatch({ type: 'LOAD_ARMY', payload: mod && s ? migrateArmy(mod, s, 'army import migration') : s });

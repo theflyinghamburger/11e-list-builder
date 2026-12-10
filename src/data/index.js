@@ -82,3 +82,11 @@ export function clampPicks(form, picks) {
 export function inferPicks(form, wargear) {
   return mod.inferPicks(form, wargear);
 }
+
+export function enhancementOptions(key, unitId, detachmentIds) {
+  return mod ? mod.enhancementOptions(key, unitId, detachmentIds) : [];
+}
+
+export function getEnhancementName(id) {
+  return mod ? mod.getEnhancementName(id) : id;
+}

@@ -1,10 +1,11 @@
-// Roster pipeline over the 40kdc package: v3 army state <-> canonical Roster,
+// Roster pipeline over the 40kdc package: v4 army state <-> canonical Roster,
 // file import (.ros/.rosz/.json) and .rosz export (YellowScribe-compatible .ros,
 // zipped). All package access goes through the lazy facade so the dataset stays
 // in its own chunk.
 import { zipSync } from 'fflate';
 import { loadedModule } from '../data/index.js';
 import { getDpBudget } from './dpBudget.js';
+import { assignedEnhancements, getEnhancementPoints } from './costs.js';
 import { PROXY } from './yellowscribe.js';
 
 // Battle sizes the package knows; 3000 has no package battle size.
@@ -24,15 +25,17 @@ const ref = (id, rawName) => ({
   candidates: [],
 });
 
-// --- v3 army state -> canonical Roster ---------------------------------------
+// --- v4 army state -> canonical Roster ---------------------------------------
 
-// Enhancements: the roster model carries at most one enhancement per unit, but
-// the app tracks them per detachment. The yellowscribe serializer does not emit
-// enhancements at all (the TTS format carries datasheet data only), so unit
-// enhancements stay null here; see the ticket notes for the NR-JSON caveat.
+// Enhancements ride on their bearer (state v4), as in the roster model. The
+// yellowscribe serializer does not emit them (the TTS format carries
+// datasheet data only); roster JSON does.
 export function armyToRoster(army, data) {
   const mod = loadedModule();
   const ordinalCount = {};
+  const enh = new Map(assignedEnhancements(data, army).map((e) => [e.id, e]));
+  const enhName = (id) => enh.get(id)?.name ?? id;
+  const enhPts = (id) => enh.get(id)?.pts ?? null;
   const units = (army.units || []).map((u) => {
     ordinalCount[u.unitId] = (ordinalCount[u.unitId] || 0) + 1;
     const counts = new Map(Object.entries(u.wargear || {}));
@@ -43,8 +46,8 @@ export function armyToRoster(army, data) {
       model_count: u.modelCount,
       points,
       is_warlord: false,
-      enhancement: null,
-      enhancement_points: null,
+      enhancement: u.enhancementId ? ref(u.enhancementId, enhName(u.enhancementId)) : null,
+      enhancement_points: u.enhancementId ? enhPts(u.enhancementId) : null,
       wargear: [...counts.entries()]
         .filter(([, count]) => count > 0)
         .map(([id, count]) => ({ ref: ref(id, id), count })),
@@ -57,10 +60,7 @@ export function armyToRoster(army, data) {
   }));
   const dpSpent = detachments.reduce((s, d) => s + d.dp_cost, 0);
   const unitTotal = units.reduce((s, u) => s + (u.points ?? 0), 0);
-  const enhTotal = (army.detachments || []).reduce((s, d) => {
-    const detData = data?.detachments?.find((x) => x.id === d.detachmentId);
-    return s + (d.enhancementIds || []).reduce((s2, id) => s2 + (detData?.enhancements?.find((e) => e.id === id)?.pts || 0), 0);
-  }, 0);
+  const enhTotal = getEnhancementPoints(data, army);
   return {
     name: army.name || '',
     source: { format: 'roster-json', generated_by: null },
@@ -86,14 +86,14 @@ export function armyToRoster(army, data) {
   };
 }
 
-// --- canonical Roster -> v3 army state ---------------------------------------
+// --- canonical Roster -> v4 army state ---------------------------------------
 
 export function rosterToArmy(roster) {
   const mod = loadedModule();
   const detachments = (roster.detachments || [])
     .filter((d) => d.ref?.id)
-    .map((d) => ({ detachmentId: d.ref.id, name: d.ref.raw_name, enhancementIds: [] }));
-  const detById = new Map(detachments.map((d) => [d.detachmentId, d]));
+    .map((d) => ({ detachmentId: d.ref.id, name: d.ref.raw_name }));
+  const detIds = new Set(detachments.map((d) => d.detachmentId));
 
   const units = (roster.units || []).map((u) => {
     const wargear = {};
@@ -103,25 +103,21 @@ export function rosterToArmy(roster) {
       const key = w.ref?.id ?? w.ref?.raw_name;
       if (key) wargear[key] = (wargear[key] || 0) + w.count;
     }
+    // Enhancements stay on their bearer when their detachment is in the roster.
+    const enhId = u.enhancement?.id;
+    const enhancementId = enhId && detIds.has(mod.getEnhancementDetachment(enhId)) ? enhId : undefined;
     return {
       id: crypto.randomUUID(),
       unitId: u.ref?.id ?? null,
       unitName: u.ref?.raw_name || u.ref?.id || 'Unknown unit',
       modelCount: u.model_count,
       wargear,
+      ...(enhancementId ? { enhancementId } : {}),
     };
   });
 
-  // Enhancements ride on roster units; map each back onto its detachment.
-  for (const u of roster.units || []) {
-    const enhId = u.enhancement?.id;
-    if (!enhId) continue;
-    const detId = mod.getEnhancementDetachment(enhId);
-    if (detId && detById.has(detId)) detById.get(detId).enhancementIds.push(enhId);
-  }
-
-  // Rosters may list only changed wargear; complete each unit's loadout (v3).
-  return mod.migrateArmyLoadouts({
+  // Rosters may list only changed wargear; complete each unit's loadout.
+  const army = mod.migrateArmyLoadouts({
     version: 2,
     name: roster.name || 'Imported Army',
     faction: roster.faction_id,
@@ -129,6 +125,7 @@ export function rosterToArmy(roster) {
     detachments,
     units,
   });
+  return { ...army, version: 4 };
 }
 
 // --- file import ---------------------------------------------------------------
@@ -156,7 +153,7 @@ export function importRosterJson(text) {
 
 // --- .rosz export ---------------------------------------------------------------
 
-// v3 army -> .rosz bytes (zipped YellowScribe-compatible .ros). The rosterSchema
+// v4 army -> .rosz bytes (zipped YellowScribe-compatible .ros). The rosterSchema
 // xmlns is injected so the file round-trips through importBattleScribe.
 export function armyToRosz(army, data) {
   const mod = loadedModule();

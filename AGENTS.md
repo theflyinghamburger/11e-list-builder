@@ -19,6 +19,7 @@ with official values scraped from the Munitorum Field Manual
 | `node scripts/validate-data.js` | Dataset smoke check against the package; fails on unapplied MFM overrides (exit 1 on errors) |
 | `node scripts/test-40kdc.js` | Adapter self-check (faction scoping, leader/support oracle) |
 | `node scripts/test-costs.js` | Tiered pricing self-check (assert-based) |
+| `node scripts/test-enhancements.js` | Per-bearer enhancements self-check: eligibility, v3→v4 migration, points, validation, roster round trip (assert-based) |
 | `node scripts/test-loadout.js` | Loadout views, state-v3 full loadouts, slot form/picks self-check (assert-based) |
 | `node scripts/test-sections.js` | Unit section grouping self-check (assert-based) |
 | `node scripts/test-yellowscribe.js` | Roster import/export self-check vs real NR fixtures (assert-based) |
@@ -46,13 +47,15 @@ No lint, typecheck, or test framework configured.
 - `src/data/index.js` — lazy facade: `load()`, `loadedModule()`, sync/async
   accessors. The package is dynamically imported so it stays in its own chunk
   (never statically import it in main-bundle code — go through the facade).
-- `src/hooks/useArmy.js` — central state via `useReducer`. Army state v3:
+- `src/hooks/useArmy.js` — central state via `useReducer`. Army state v4:
   units/detachments/enhancements referenced by 40kdc ids; `unit.wargear` is
   the unit's full loadout (whole-unit counts, defaults included) and
-  `unit.wargearPicks` the editor's slot picks (optional). Older
-  autosaves/imports migrate on load (`migrateArmy`: v1 → v2 ids → v3
-  completed loadouts).
-- `src/components/UnitConfigurator.jsx` — model count + wargear editor
+  `unit.wargearPicks` the editor's slot picks (optional),
+  `unit.enhancementId` the carried enhancement (detachments don't list
+  them). Older autosaves/imports migrate on load (`migrateArmy`: v1 → v2 ids
+  → v3 completed loadouts → v4 enhancements on bearers; dropped picks land in
+  `state.notices`).
+- `src/components/UnitConfigurator.jsx` — model count + wargear + enhancement editor
   (MFM loadout slots via the adapter's `getLoadoutForm`/`loadoutFromPicks`),
   used by the unit browser's add form and the army list's Edit row.
 - `src/components/` — UI components. `App.jsx` wires layout: setup (top),
@@ -60,7 +63,8 @@ No lint, typecheck, or test framework configured.
   40kdc-data credit.
 - `src/utils/validate.js` — army composition validation (package `checkRoster`
   + local DP check; 3000-pt armies have no package battle size).
-- `src/utils/costs.js` — point cost calculation (package points tiers + wargear).
+- `src/utils/costs.js` — point cost calculation (package points tiers + wargear;
+  enhancements via `assignedEnhancements` over the units).
 - `src/utils/dpBudget.js` — DP budget by point limit (1000→2, 2000→3, 3000→4).
 - `src/utils/roster.js` — roster pipeline: v2 army state ↔ canonical 40kdc
   Roster; .ros/.rosz/.json import and .rosz export (package yellowscribe

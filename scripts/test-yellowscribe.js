@@ -80,7 +80,7 @@ const priceArmy = (a) => {
     ord[u.unitId] = (ord[u.unitId] || 0) + 1;
     t += getUnitPoints(a.faction, u.unitId, u.modelCount, ord[u.unitId], u.wargear);
   }
-  return t + getEnhancementPoints(getData(a.faction), a.detachments);
+  return t + getEnhancementPoints(getData(a.faction), a);
 };
 assert.ok(priceArmy(daemonsArmy) > 0, 'imported army prices above zero');
 
@@ -152,7 +152,8 @@ const nrArmy = rosterToArmy(nrRoster);
 assert.equal(nrArmy.name, 'NR Test');
 assert.equal(nrArmy.pointLimit, 2000, 'pointLimit from battle size');
 assert.equal(nrArmy.detachments.length, 1, 'detachment resolved');
-assert.equal(nrArmy.detachments[0].enhancementIds.length, 2, 'both enhancements map onto the detachment');
+assert.equal(nrArmy.version, 4);
+assert.equal(nrArmy.units.filter((u) => u.enhancementId).length, 2, 'both enhancements ride on their bearers');
 const nrTotal = priceArmy(nrArmy);
 assert.ok(nrTotal > 0, 'NR fixture prices above zero');
 console.log(`NR fixture: ${nrArmy.units.length} units, detachment "${nrArmy.detachments[0].name}", ${nrTotal} pts under 40kdc pricing`);

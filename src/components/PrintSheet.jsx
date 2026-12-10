@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getDatasheets, loadoutChanges } from '../data';
-import { getUnitPoints, getEnhancementPoints } from '../utils/costs';
+import { getUnitPoints, getEnhancementPoints, assignedEnhancements } from '../utils/costs';
 
 const factionName = (key) => key.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
@@ -53,7 +53,8 @@ function unitPts(data, army, u) {
 
 function Summary({ data, army, factionKey }) {
   const unitPtsTotal = army.units.reduce((s, u) => s + unitPts(data, army, u), 0);
-  const detPts = getEnhancementPoints(data, army.detachments);
+  const detPts = getEnhancementPoints(data, army);
+  const assigned = assignedEnhancements(data, army);
 
   return (
     <div className="ps-summary">
@@ -78,11 +79,9 @@ function Summary({ data, army, factionKey }) {
               {army.detachments.map((det) => {
                 const detData = data.detachments.find((d) => d.id === det.detachmentId);
                 if (!detData) return null;
-                const enh = (det.enhancementIds || []).map((id) => {
-                  const enhData = detData.enhancements.find((x) => x.id === id);
-                  const name = enhData?.name ?? id;
-                  return enhData?.pts != null ? `${name} (+${enhData.pts})` : name;
-                });
+                const enh = assigned
+                  .filter((e) => e.detachmentId === det.detachmentId)
+                  .map((e) => `${e.name} (+${e.pts}) → ${e.unit.unitName}`);
                 return (
                   <tr key={det.detachmentId}>
                     <td>{detData.name}</td>
@@ -116,6 +115,9 @@ function Summary({ data, army, factionKey }) {
                 <td>
                   {u.unitName}
                   {tierLabel}
+                  {assigned.filter((e) => e.unit === u).map((e) => (
+                    <div key={e.id} className="ps-wargear">Enhancement: {e.name} (+{e.pts})</div>
+                  ))}
                   {loadoutChanges(army.faction, u.unitId, u.modelCount, u.wargear).map((c) => (
                     <div key={c.id} className="ps-wargear">{c.name} x{c.count}</div>
                   ))}
@@ -143,7 +145,10 @@ function Summary({ data, army, factionKey }) {
   );
 }
 
-function DetachmentRules({ data, det, detData, detBlock }) {
+function DetachmentRules({ data, army, det, detData, detBlock }) {
+  const enhIds = [...new Set(assignedEnhancements(data, army)
+    .filter((e) => e.detachmentId === det.detachmentId)
+    .map((e) => e.id))];
   return (
     <div className="ps-det">
       <h3 className="ps-det-head">
@@ -154,10 +159,10 @@ function DetachmentRules({ data, det, detData, detBlock }) {
         <>
           <RuleBlocks rules={detBlock.rules} />
           <ErrataList errata={detBlock.errata} />
-          {(det.enhancementIds || []).length > 0 && (
+          {enhIds.length > 0 && (
             <div className="ps-sub">
               <h4 className="ps-subh">Enhancements</h4>
-              {det.enhancementIds.map((id) => {
+              {enhIds.map((id) => {
                 const enhData = detData.enhancements.find((x) => x.id === id);
                 const name = enhData?.name ?? id;
                 const enh = findEnh(detBlock, name);
@@ -206,7 +211,7 @@ function RulesPage({ data, army, rules }) {
       {(army.detachments || []).map((det) => {
         const detData = data.detachments.find((d) => d.id === det.detachmentId);
         if (!detData) return null;
-        return <DetachmentRules key={det.detachmentId} data={data} det={det} detData={detData} detBlock={findDetBlock(rules, detData.name)} />;
+        return <DetachmentRules key={det.detachmentId} data={data} army={army} det={det} detData={detData} detBlock={findDetBlock(rules, detData.name)} />;
       })}
     </div>
   );

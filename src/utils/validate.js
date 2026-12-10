@@ -30,7 +30,9 @@ function buildRoster(army, data, mod) {
       ref: { id: u.unitId ?? null, raw_name: u.unitName, resolved: !!u.unitId, candidates: [] },
       model_count: u.modelCount,
       is_warlord: false,
-      enhancement: null,
+      enhancement: u.enhancementId
+        ? { id: u.enhancementId, raw_name: u.enhancementId, resolved: true, candidates: [] }
+        : null,
       leader_attachment: null,
       wargear: Object.entries(u.wargear || {})
         .filter(([id, count]) => count > 0 && knownIds.has(id))
@@ -73,6 +75,15 @@ export function validateArmy(army, data) {
   // tracking (follow-up: warlord UI); 'detachment-points-over' duplicates the
   // local DP check above when both fire.
   const mod = loadedModule();
+  // Checker messages name records by id; show the bearer / enhancement names.
+  const named = (msg, unit) => {
+    let out = msg;
+    for (const u of army.units || []) {
+      if (u.enhancementId) out = out.split(u.enhancementId).join(mod.getEnhancementName(u.enhancementId));
+    }
+    if (unit?.unitId) out = out.split(unit.unitId).join(unit.unitName);
+    return out;
+  };
   if (mod) {
     try {
       const legality = mod.checkRoster(buildRoster(army, data, mod), mod.dataset);
@@ -81,7 +92,15 @@ export function validateArmy(army, data) {
         if (v.severity !== 'error') continue;
         if (v.code === 'no-warlord') continue;
         if (v.code === 'detachment-points-over' && dpIssue) continue;
-        issues.push({ unitId: 'roster', unitName: 'Army construction', type: v.code, reason: v.message });
+        // Army-level checks that concern one unit (enhancements, ...) carry
+        // its index; attribute them so the unit row is highlighted.
+        const target = v.unitIndex != null ? army.units[v.unitIndex] : null;
+        issues.push({
+          unitId: target?.id ?? 'roster',
+          unitName: target?.unitName ?? 'Army construction',
+          type: v.code,
+          reason: named(v.message, target),
+        });
       }
       for (const u of legality.units || []) {
         for (const v of u.violations || []) {
@@ -91,7 +110,7 @@ export function validateArmy(army, data) {
             unitId: target?.id ?? 'roster',
             unitName: target?.unitName ?? 'Army construction',
             type: v.code,
-            reason: v.message,
+            reason: named(v.message, target),
           });
         }
       }

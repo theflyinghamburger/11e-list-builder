@@ -15,16 +15,33 @@ export function getUnitPoints(factionKey, unitId, modelCount, ordinal, wargear) 
   return mod.unitPoints(view, modelCount, ordinal, new Map(Object.entries(wargear || {})));
 }
 
-// Enhancement point total for the selected detachments; ids resolve against
-// the faction data shape (getData).
-export function getEnhancementPoints(factionData, detachments) {
-  let total = 0;
-  for (const d of detachments || []) {
-    const detData = factionData?.detachments?.find((x) => x.id === d.detachmentId);
-    if (!detData) continue;
-    for (const id of d.enhancementIds || []) {
-      total += detData.enhancements?.find((e) => e.id === id)?.pts || 0;
+// Enhancements carried in the army (state v4: unit.enhancementId), resolved
+// against the selected detachments in the faction data shape (getData):
+// [{ id, name, pts, detachmentId, unit }]. Picks whose detachment isn't
+// selected resolve to pts 0 and are left to validation.
+export function assignedEnhancements(factionData, army) {
+  const selected = new Set((army?.detachments || []).map((d) => d.detachmentId));
+  const out = [];
+  for (const unit of army?.units || []) {
+    if (!unit.enhancementId) continue;
+    let hit = null;
+    for (const det of factionData?.detachments || []) {
+      const e = det.enhancements?.find((x) => x.id === unit.enhancementId);
+      if (e) { hit = { ...e, detachmentId: det.id }; break; }
     }
+    const counts = hit && selected.has(hit.detachmentId);
+    out.push({
+      id: unit.enhancementId,
+      name: hit?.name ?? unit.enhancementId,
+      pts: counts ? hit.pts || 0 : 0,
+      detachmentId: hit?.detachmentId ?? null,
+      unit,
+    });
   }
-  return total;
+  return out;
+}
+
+// Enhancement point total for the army.
+export function getEnhancementPoints(factionData, army) {
+  return assignedEnhancements(factionData, army).reduce((s, e) => s + e.pts, 0);
 }

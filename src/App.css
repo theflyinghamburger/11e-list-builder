@@ -403,6 +403,18 @@ body {
 
 .enh-name { flex: 1; }
 
+.enh-readonly { cursor: default; }
+.enh-bearer {
+  font-size: 0.75rem;
+  color: var(--parchment-dim);
+}
+.enh-item.active .enh-bearer { color: var(--parchment); }
+.enh-hint {
+  font-size: 0.72rem;
+  color: var(--parchment-dim);
+  padding: 4px 8px 0;
+}
+
 .enh-cost {
   color: var(--gold);
   font-size: 0.75rem;
@@ -1056,6 +1068,12 @@ body {
   border-top: 2px solid var(--bronze);
   color: var(--gold);
   font-weight: 600;
+}
+
+.enh-detail {
+  font-size: 0.75rem;
+  color: var(--gold);
+  margin-top: 2px;
 }
 
 .wargear-detail {

@@ -62,19 +62,26 @@ Build order 0 → 1 → 2 (the enhancement wargear check needs real loadouts).
   counts-only units (imports, earlier saves) recover picks via `inferPicks`
   (>95% of legal loadouts dataset-wide), else show "Imported loadout" +
   reset. Units with no form at a size keep the priced-item steppers.
-- [ ] Phase 2 — enhancements on characters: `unit.enhancementId` (one per
-  unit) replaces `detachment.enhancementIds` (derived). Migration greedily
-  assigns old detachment-level picks to the first eligible free character
-  (`canTakeEnhancement`), else drops with a notice. Picker in UnitConfigurator
-  filtered by eligibility + `is_unique`/`max_targets`; DetachmentSelector shows
-  read-only "enh → bearer". Removing a detachment clears its enhancements.
-  buildRoster/armyToRoster fill `enhancement` so checkRoster validates;
-  rosterToArmy sets `unit.enhancementId` directly.
+- [x] Phase 2 — enhancements on characters (done 2026-12-10): state v4,
+  `unit.enhancementId` (one per unit); detachments no longer list them.
+  v3 saves migrate most-constrained pick first to the first eligible free
+  bearer; picks with none are dropped into `state.notices` (dismissible).
+  Picker in UnitConfigurator: `enhancementOptions` (canTakeEnhancement) over
+  the selected detachments; picks used up elsewhere (max_targets) are listed
+  disabled with their bearer; characters with no detachment get a hint.
+  DetachmentSelector lists "enhancement → bearer" read-only. Removing a
+  detachment clears its enhancements from bearers. checkRoster validates
+  (non-character, keyword groups, over max targets, wrong detachment, …);
+  army-level violations with a unitIndex are now attributed to that unit and
+  checker ids are replaced by names. Roster JSON carries enhancement +
+  enhancement_points both ways. scripts/test-enhancements.js.
 - [ ] Phase 3 — print sheet shows bearer enhancement + wargear groups;
   datasheet pages list carried weapons only. Follow-up: warlord selection
   (`bearer_cannot_be_warlord`, un-filter `no-warlord`).
-- [ ] Tests: scripts/test-loadout.js, scripts/test-enhancements.js, extend
-  test-yellowscribe.js (enhancements + full loadouts survive import).
+- [x] Tests: scripts/test-loadout.js, scripts/test-enhancements.js,
+  test-yellowscribe.js (enhancements ride on bearers after NR import).
+- [ ] Leader attachment UI: checkRoster reports Support characters (e.g.
+  Lieutenant) that "must attach to a unit"; the app has no attach control yet.
 - [ ] Damned Legionnaires (MFM, all Space Marine pages) has no 40kdc record to
   base it on — needs a datasheet upstream. Local additions (Blood Angels
   Chaplain with Jump Pack, Deathwatch Support Beacon Angelis) should also land

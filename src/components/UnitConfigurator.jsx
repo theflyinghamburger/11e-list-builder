@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { getUnitPoints } from '../utils/costs';
-import { getLoadoutView, getLoadoutForm, loadoutFromPicks, clampPicks, inferPicks, loadoutChanges } from '../data';
+import { getLoadoutView, getLoadoutForm, loadoutFromPicks, clampPicks, inferPicks, loadoutChanges, enhancementOptions, getEnhancementName } from '../data';
 
-// Model count + wargear editor for one unit, shared by the unit browser's add
-// form and the army list's Edit row. Emits { modelCount, wargear, wargearPicks }
-// (wargear = full loadout counts, wargearPicks = the form state that made it).
+// Model count + wargear + enhancement editor for one unit, shared by the unit
+// browser's add form and the army list's Edit row. Emits { modelCount,
+// wargear, wargearPicks, enhancementId } (wargear = full loadout counts,
+// wargearPicks = the form state that made it).
 //
 // The wargear form comes from the unit's MFM loadout slots (see
 // getLoadoutForm). A slot one model fills once is a select; otherwise each
@@ -127,9 +128,54 @@ function PlainSteppers({ unitData, modelCount, wargear, onChange }) {
   );
 }
 
-export default function UnitConfigurator({ factionKey, unitData, initial, ordinal, submitLabel, onSubmit, onCancel }) {
-  const [state, setState] = useState(() => initialState(factionKey, unitData, initial));
-  const { modelCount, picks, custom, plain } = state;
+// Enhancements from the army's detachments this unit may carry. One the
+// enhancement's max_targets already uses up elsewhere is listed but disabled;
+// a carried one that is no longer offered (detachment gone, imported onto an
+// ineligible unit) stays selectable so it isn't dropped silently —
+// validation reports it.
+function EnhancementPicker({ factionKey, unitData, army, selfId, value, onChange }) {
+  const detachmentIds = (army?.detachments || []).map((d) => d.detachmentId);
+  const options = enhancementOptions(factionKey, unitData.unitId, detachmentIds);
+  const isCharacter = (unitData.keywords || []).some((k) => k.toLowerCase() === 'character');
+  if (!options.length && !value) {
+    return isCharacter && !detachmentIds.length
+      ? <div className="slot-default">Add a detachment to give this unit an enhancement.</div>
+      : null;
+  }
+  const others = (army?.units || []).filter((u) => u.id !== selfId);
+  const takenBy = (e) => others.filter((u) => u.enhancementId === e.id);
+  return (
+    <div className="loadout-row">
+      <div className="loadout-row-title">Enhancement</div>
+      <select className="slot-select" value={value || ''} onChange={(e) => onChange(e.target.value || undefined)} aria-label="Enhancement">
+        <option value="">None</option>
+        {options.map((e) => {
+          const bearers = takenBy(e);
+          const full = bearers.length >= e.maxTargets;
+          return (
+            <option key={e.id} value={e.id} disabled={full && e.id !== value}>
+              {e.name} (+{e.pts} pts){full ? ` — on ${bearers.map((u) => u.unitName).join(', ')}` : ''}
+            </option>
+          );
+        })}
+        {value && !options.some((e) => e.id === value) && (
+          <option value={value}>{getEnhancementName(value)} (not available)</option>
+        )}
+      </select>
+    </div>
+  );
+}
+
+export default function UnitConfigurator({ factionKey, unitData, army, initial, ordinal, submitLabel, onSubmit, onCancel }) {
+  const [state, setState] = useState(() => ({
+    ...initialState(factionKey, unitData, initial),
+    enhancementId: initial?.enhancementId,
+  }));
+  const { modelCount, picks, custom, plain, enhancementId } = state;
+  const enhPts = enhancementId
+    ? enhancementOptions(factionKey, unitData.unitId, (army?.detachments || []).map((d) => d.detachmentId))
+      .find((e) => e.id === enhancementId)?.pts ?? 0
+    : 0;
   const form = useMemo(() => getLoadoutForm(factionKey, unitData.unitId, modelCount), [factionKey, unitData.unitId, modelCount]);
 
   const wargear = custom ?? (form ? loadoutFromPicks(form, picks) : plain);
@@ -147,7 +193,8 @@ export default function UnitConfigurator({ factionKey, unitData, initial, ordina
   const submit = () => onSubmit({
     modelCount,
     wargear,
-    ...(form && !custom ? { wargearPicks: picks } : { wargearPicks: undefined }),
+    wargearPicks: form && !custom ? picks : undefined,
+    enhancementId: enhancementId || undefined,
   });
 
   return (
@@ -182,9 +229,19 @@ export default function UnitConfigurator({ factionKey, unitData, initial, ordina
         <PlainSteppers unitData={unitData} modelCount={modelCount} wargear={plain} onChange={(w) => setState((s) => ({ ...s, plain: w }))} />
       ) : null}
 
+      <EnhancementPicker
+        factionKey={factionKey}
+        unitData={unitData}
+        army={army}
+        selfId={initial?.id}
+        value={enhancementId}
+        onChange={(id) => setState((s) => ({ ...s, enhancementId: id }))}
+      />
+
       <div className="add-footer">
         <span className="total-cost">
           {points(modelCount, wargear)} pts
+          {enhPts > 0 && <span className="tier-label"> +{enhPts} enh.</span>}
           {unitData.tiered && <span className="tier-label"> (#{ordinal})</span>}
         </span>
         {violations.length > 0 && (
