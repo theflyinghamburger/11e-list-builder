@@ -8,6 +8,11 @@
   patches them onto raw records at load. First sync: 304 unit tier tables,
   15 wargear costs, 23 enhancements, 8 detachment DP costs, 10 stale chapter
   allied tables dropped.
+- MFM unit sizes authoritative (2026-12-10): the scraper rebuilds a unit's tier
+  table whenever the MFM's listed sizes differ from the dataset's, not only when
+  prices differ. The dataset's ranges ("4-6 models") offered sizes the MFM
+  doesn't allow (Kataphron Destroyers 3/4 → 3/6); 164 units corrected, no
+  roster unit keeps a range.
 - MFM additions (2026-12-10): MFM entries missing from 40kdc are cloned from the
   closest 40kdc record and given MFM name/UUID/points/leader targets: Blood
   Angels Chaplain with Jump Pack (base: Chaplain with Jump Pack), Beacon Angelis

@@ -197,40 +197,23 @@ const pick = (cands, factionId) => cands?.find((r) => factionOf(r) === factionId
 
 // --- diffing ----------------------------------------------------------------
 
-// Tier band normalised to [min, max|null]; dataset tiers without
-// unit_count_min/max apply to every copy.
+// The MFM's listed sizes are authoritative: a unit fields exactly the model
+// counts it prints (Kataphron Destroyers: 3 or 6), so the table is rebuilt from
+// the site whenever sizes, ordinal bands or costs differ. The dataset's ranges
+// ("4-6 models") would otherwise offer sizes the MFM doesn't allow.
 const bandKey = (min, max) => `${min ?? 1}-${max ?? ''}`;
-const tierMatches = (t, s) => t.models === s.models || t.models_max === s.models
-  || (t.models_max != null && s.models >= t.models && s.models <= t.models_max);
+const tierKey = (t) => `${bandKey(t.unit_count_min, t.unit_count_max)}|${t.models}|${t.models_max ?? ''}|${t.cost}`;
+const sizesOf = (table) => [...new Set(table.map((t) => `${bandKey(t.unit_count_min, t.unit_count_max)}|${t.models}|${t.models_max ?? ''}`))].sort().join(' ');
 
 // New points table for `table` given scraped tiers, or null if unchanged.
 function mergeTiers(table, site) {
-  const used = new Set();
-  const pairs = site.map((s) => {
-    const i = table.findIndex((t, j) => !used.has(j)
-      && bandKey(t.unit_count_min, t.unit_count_max) === bandKey(s.min, s.max) && tierMatches(t, s));
-    if (i >= 0) used.add(i);
-    return i;
-  });
-  const sameShape = pairs.every((i) => i >= 0) && used.size === table.length;
-  if (sameShape) {
-    if (pairs.every((i, k) => table[i].cost === site[k].cost)) return null;
-    const out = table.map((t) => ({ ...t }));
-    pairs.forEach((i, k) => { out[i].cost = site[k].cost; });
-    return out;
-  }
-  // Structure changed (new size, new ordinal bands): rebuild from the site,
-  // keeping model ranges ("6-10 models") where the dataset knows them — the
-  // site only prints the top of a range.
   const tiered = site.some((s) => s.min !== 1 || s.max !== null);
-  return site.map((s) => {
-    const known = table.find((t) => tierMatches(t, s));
-    const t = known?.models_max != null
-      ? { models: known.models, models_max: known.models_max, cost: s.cost }
-      : { models: s.models, cost: s.cost };
-    if (tiered) { t.unit_count_min = s.min; t.unit_count_max = s.max; }
-    return t;
-  });
+  const next = site.map((s) => (tiered
+    ? { models: s.models, cost: s.cost, unit_count_min: s.min, unit_count_max: s.max }
+    : { models: s.models, cost: s.cost }));
+  const same = table.length === next.length
+    && table.map(tierKey).sort().join(' ') === next.map(tierKey).sort().join(' ');
+  return same ? null : next;
 }
 
 // --- additions: MFM entries the dataset lacks ----------------------------------
@@ -346,7 +329,10 @@ function diffPages(pages) {
         const merged = mergeTiers(raw.points ?? [], u.tiers);
         if (merged) {
           set('units', owner, rec.id, merged);
-          if (merged.length !== (raw.points ?? []).length) report.restructured.push(`${slug}: ${rec.id}`);
+          if (sizesOf(merged) !== sizesOf(raw.points ?? [])) {
+            const fmt = (t) => [...new Set(t.map((x) => x.models_max ? `${x.models}-${x.models_max}` : x.models))].join('/');
+            report.restructured.push(`${slug}: ${rec.id}  ${fmt(raw.points ?? [])} → ${fmt(merged)}`);
+          }
         }
       } else {
         alliedSeen.push({ rec, raw, owner, host, tiers: u.tiers });
@@ -488,7 +474,7 @@ async function main() {
   console.error(`\nchanges vs dataset: units ${count('units')}, allied ${count('allied')},` +
     ` wargear ${count('wargear')}, enhancements ${count('enhancements')}, detachments ${count('detachments')},` +
     ` additions ${out.additions.units.length + out.additions.enhancements.length}`);
-  for (const [label, list] of [['restructured tiers', report.restructured], ['added from a 40kdc base', report.added], ['unmatched (skipped)', report.unmatched]]) {
+  for (const [label, list] of [['sizes/bands changed', report.restructured], ['added from a 40kdc base', report.added], ['unmatched (skipped)', report.unmatched]]) {
     if (!list.length) continue;
     console.error(`\n${label} (${list.length}):`);
     for (const l of list) console.error(`  ${l}`);
