@@ -6,18 +6,18 @@ import { getUnitPoints, getEnhancementPoints } from '../src/utils/costs.js';
 
 await load();
 
-// world-eaters Forgefiend: ordinal bands 1-2 @140, 3+ @155 (1 model)
-assert.equal(getUnitPoints('world-eaters', 'forgefiend', 1, 1, {}), 140);
-assert.equal(getUnitPoints('world-eaters', 'forgefiend', 1, 2, {}), 140);
-assert.equal(getUnitPoints('world-eaters', 'forgefiend', 1, 3, {}), 155);
+// world-eaters Forgefiend: ordinal bands 1-2 @150, 3+ @165 (1 model; MFM override)
+assert.equal(getUnitPoints('world-eaters', 'forgefiend', 1, 1, {}), 150);
+assert.equal(getUnitPoints('world-eaters', 'forgefiend', 1, 2, {}), 150);
+assert.equal(getUnitPoints('world-eaters', 'forgefiend', 1, 3, {}), 165);
 // wargear surcharge is per copy: ectoplasma-cannon +5
-assert.equal(getUnitPoints('world-eaters', 'forgefiend', 1, 1, { 'ectoplasma-cannon': 1 }), 145);
-assert.equal(getUnitPoints('world-eaters', 'forgefiend', 1, 1, { 'ectoplasma-cannon': 2 }), 150);
+assert.equal(getUnitPoints('world-eaters', 'forgefiend', 1, 1, { 'ectoplasma-cannon': 1 }), 155);
+assert.equal(getUnitPoints('world-eaters', 'forgefiend', 1, 1, { 'ectoplasma-cannon': 2 }), 160);
 // unknown unit -> 0 (surfaced as a gap, not guessed)
 assert.equal(getUnitPoints('world-eaters', 'not-a-unit', 1, 1, {}), 0);
 // legacy faction keys resolve: adeptus-astartes Intercessor Squad
-assert.equal(getUnitPoints('space-marines', 'intercessor-squad', 10, 1, {}), 170);
-assert.equal(getUnitPoints('space-marines', 'intercessor-squad', 5, 1, {}), 85);
+assert.equal(getUnitPoints('space-marines', 'intercessor-squad', 10, 1, {}), 150);
+assert.equal(getUnitPoints('space-marines', 'intercessor-squad', 5, 1, {}), 80);
 
 // Enhancement totals resolve by id against faction data.
 const we = getData('world-eaters');

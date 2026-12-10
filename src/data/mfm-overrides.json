@@ -1,0 +1,4026 @@
+{
+  "source": "https://40k-rules.warhammer-community.com/en",
+  "fetchedAt": "2026-12-10T07:44:14.384Z",
+  "datasetVersion": "1.5.5",
+  "versions": {
+    "adepta-sororitas": "v1.7",
+    "adeptus-astartes": "v1.7",
+    "adeptus-custodes": "v1.7",
+    "adeptus-mechanicus": "v1.7",
+    "adeptus-titanicus": "v1.7",
+    "aeldari": "v1.7",
+    "agents-of-the-imperium": "v1.7",
+    "astra-militarum": "v1.7",
+    "black-templars": "v1.7",
+    "blood-angels": "v1.7",
+    "chaos-daemons": "v1.7",
+    "chaos-knights": "v1.7",
+    "chaos-space-marines": "v1.7",
+    "dark-angels": "v1.7",
+    "death-guard": "v1.7",
+    "deathwatch": "v1.7",
+    "drukhari": "v1.7",
+    "emperors-children": "v1.7",
+    "genestealer-cults": "v1.7",
+    "grey-knights": "v1.7",
+    "imperial-knights": "v1.7",
+    "leagues-of-votann": "v1.7",
+    "necrons": "v1.7",
+    "orks": "v1.7",
+    "space-wolves": "v1.7",
+    "tau-empire": "v1.7",
+    "thousand-sons": "v1.7",
+    "titanicus-traitoris": "v1.7",
+    "tyranids": "v1.7",
+    "world-eaters": "v1.7"
+  },
+  "units": {
+    "adepta-sororitas": {
+      "castigator": [
+        {
+          "models": 1,
+          "cost": 175,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 195,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "celestian-insidiants": [
+        {
+          "models": 10,
+          "cost": 115,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 10,
+          "cost": 125,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "dialogus": [
+        {
+          "models": 1,
+          "cost": 30
+        }
+      ],
+      "dogmata": [
+        {
+          "models": 1,
+          "cost": 35
+        }
+      ],
+      "dominion-squad": [
+        {
+          "models": 10,
+          "cost": 100,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 10,
+          "cost": 110,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "exorcist": [
+        {
+          "models": 1,
+          "cost": 180,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 220,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "imagifier": [
+        {
+          "models": 1,
+          "cost": 45
+        }
+      ],
+      "immolator": [
+        {
+          "models": 1,
+          "cost": 110,
+          "unit_count_min": 1,
+          "unit_count_max": 3
+        },
+        {
+          "models": 1,
+          "cost": 125,
+          "unit_count_min": 4,
+          "unit_count_max": null
+        }
+      ],
+      "intranzia-fraye": [
+        {
+          "models": 1,
+          "cost": 155
+        }
+      ],
+      "mortifiers": [
+        {
+          "models": 1,
+          "cost": 70
+        },
+        {
+          "models": 2,
+          "cost": 140
+        }
+      ],
+      "morvenn-vahl": [
+        {
+          "models": 1,
+          "cost": 245
+        }
+      ],
+      "paragon-warsuits": [
+        {
+          "models": 3,
+          "cost": 185,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 3,
+          "cost": 195,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "repentia-squad": [
+        {
+          "models": 5,
+          "cost": 70,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 150,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 80,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 160,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "saint-celestine": [
+        {
+          "models": 3,
+          "cost": 125
+        }
+      ],
+      "sororitas-rhino": [
+        {
+          "models": 1,
+          "cost": 75,
+          "unit_count_min": 1,
+          "unit_count_max": 3
+        },
+        {
+          "models": 1,
+          "cost": 85,
+          "unit_count_min": 4,
+          "unit_count_max": null
+        }
+      ],
+      "triumph-of-saint-katherine": [
+        {
+          "models": 1,
+          "cost": 260
+        }
+      ]
+    },
+    "adeptus-astartes": {
+      "aggressor-squad": [
+        {
+          "models": 3,
+          "cost": 95
+        },
+        {
+          "models": 6,
+          "cost": 190
+        }
+      ],
+      "ancient-in-terminator-armour": [
+        {
+          "models": 1,
+          "cost": 95
+        }
+      ],
+      "assault-intercessor-squad": [
+        {
+          "models": 5,
+          "cost": 80
+        },
+        {
+          "models": 10,
+          "cost": 160
+        }
+      ],
+      "assault-intercessors-with-jump-packs": [
+        {
+          "models": 5,
+          "cost": 90,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 10,
+          "cost": 180,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 100,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 10,
+          "cost": 190,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "baal-predator": [
+        {
+          "models": 1,
+          "cost": 145,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 160,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "bladeguard-veteran-squad": [
+        {
+          "models": 3,
+          "cost": 95,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "cost": 190,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 3,
+          "cost": 115,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "cost": 210,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "caanok-var": [
+        {
+          "models": 1,
+          "cost": 110
+        }
+      ],
+      "castellan": [
+        {
+          "models": 1,
+          "cost": 65
+        }
+      ],
+      "chaplain-grimaldus": [
+        {
+          "models": 4,
+          "cost": 110
+        }
+      ],
+      "chaplain-on-bike": [
+        {
+          "models": 1,
+          "cost": 85,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 95,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "chief-librarian-mephiston": [
+        {
+          "models": 1,
+          "cost": 160
+        }
+      ],
+      "commander-dante": [
+        {
+          "models": 1,
+          "cost": 130
+        }
+      ],
+      "company-heroes": [
+        {
+          "models": 4,
+          "cost": 135,
+          "unit_count_min": 1,
+          "unit_count_max": 1
+        },
+        {
+          "models": 4,
+          "cost": 155,
+          "unit_count_min": 2,
+          "unit_count_max": null
+        }
+      ],
+      "death-company-marines-with-jump-packs": [
+        {
+          "models": 5,
+          "cost": 120,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 10,
+          "cost": 240,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 150,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 10,
+          "cost": 270,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "deathwatch-terminator-squad": [
+        {
+          "models": 5,
+          "cost": 190,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 10,
+          "cost": 400,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 230,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 10,
+          "cost": 440,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "deathwing-terminator-squad": [
+        {
+          "models": 5,
+          "cost": 190,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 10,
+          "cost": 400,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 230,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 10,
+          "cost": 440,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "eliminator-squad": [
+        {
+          "models": 3,
+          "cost": 85,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 3,
+          "cost": 95,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "eradicator-squad-with-melta-rifles": [
+        {
+          "models": 3,
+          "cost": 110,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "cost": 200,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 3,
+          "cost": 130,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "cost": 220,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "high-marshal-helbrecht": [
+        {
+          "models": 1,
+          "cost": 115
+        }
+      ],
+      "impulsor": [
+        {
+          "models": 1,
+          "cost": 90,
+          "unit_count_min": 1,
+          "unit_count_max": 3
+        },
+        {
+          "models": 1,
+          "cost": 100,
+          "unit_count_min": 4,
+          "unit_count_max": null
+        }
+      ],
+      "impulsor-black-templars": [
+        {
+          "models": 1,
+          "cost": 90,
+          "unit_count_min": 1,
+          "unit_count_max": 3
+        },
+        {
+          "models": 1,
+          "cost": 100,
+          "unit_count_min": 4,
+          "unit_count_max": null
+        }
+      ],
+      "incursor-squad": [
+        {
+          "models": 5,
+          "cost": 95,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 10,
+          "cost": 170,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 105,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 10,
+          "cost": 180,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "intercessor-squad": [
+        {
+          "models": 5,
+          "cost": 80
+        },
+        {
+          "models": 10,
+          "cost": 150
+        }
+      ],
+      "invictor-tactical-warsuit": [
+        {
+          "models": 1,
+          "cost": 145,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 160,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "iron-father-feirros": [
+        {
+          "models": 1,
+          "cost": 105
+        }
+      ],
+      "land-raider-crusader": [
+        {
+          "models": 1,
+          "cost": 220,
+          "unit_count_min": 1,
+          "unit_count_max": 1
+        },
+        {
+          "models": 1,
+          "cost": 240,
+          "unit_count_min": 2,
+          "unit_count_max": null
+        }
+      ],
+      "land-raider-redeemer": [
+        {
+          "models": 1,
+          "cost": 260,
+          "unit_count_min": 1,
+          "unit_count_max": 1
+        },
+        {
+          "models": 1,
+          "cost": 280,
+          "unit_count_min": 2,
+          "unit_count_max": null
+        }
+      ],
+      "land-speeder": [
+        {
+          "models": 1,
+          "cost": 115,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 125,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "land-speeder-vengeance": [
+        {
+          "models": 1,
+          "cost": 160,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 175,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "librarian-in-phobos-armour": [
+        {
+          "models": 1,
+          "cost": 85,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 95,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "lion-eljonson": [
+        {
+          "models": 1,
+          "cost": 385
+        }
+      ],
+      "logan-grimnar": [
+        {
+          "models": 1,
+          "cost": 170
+        }
+      ],
+      "marneus-calgar": [
+        {
+          "models": 1,
+          "cost": 200
+        }
+      ],
+      "nephilim-jetfighter": [
+        {
+          "models": 1,
+          "cost": 210
+        }
+      ],
+      "outrider-squad": [
+        {
+          "models": 3,
+          "cost": 90
+        },
+        {
+          "models": 6,
+          "cost": 180
+        }
+      ],
+      "ravenwing-command-squad": [
+        {
+          "models": 3,
+          "cost": 135,
+          "unit_count_min": 1,
+          "unit_count_max": 1
+        },
+        {
+          "models": 3,
+          "cost": 155,
+          "unit_count_min": 2,
+          "unit_count_max": null
+        }
+      ],
+      "ravenwing-darkshroud": [
+        {
+          "models": 1,
+          "cost": 110
+        }
+      ],
+      "redemptor-dreadnought": [
+        {
+          "models": 1,
+          "cost": 180,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 200,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "repulsor": [
+        {
+          "models": 1,
+          "cost": 200,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 220,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "repulsor-black-templars": [
+        {
+          "models": 1,
+          "cost": 200,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 220,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "repulsor-executioner": [
+        {
+          "models": 1,
+          "cost": 270,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 290,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "repulsor-executioner-black-templars": [
+        {
+          "models": 1,
+          "cost": 270,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 290,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "rhino": [
+        {
+          "models": 1,
+          "cost": 75,
+          "unit_count_min": 1,
+          "unit_count_max": 3
+        },
+        {
+          "models": 1,
+          "cost": 85,
+          "unit_count_min": 4,
+          "unit_count_max": null
+        }
+      ],
+      "roboute-guilliman": [
+        {
+          "models": 1,
+          "cost": 430
+        }
+      ],
+      "sanguinary-guard": [
+        {
+          "models": 3,
+          "cost": 135,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "cost": 290,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 3,
+          "cost": 155,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "cost": 310,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "storm-speeder-hammerstrike": [
+        {
+          "models": 1,
+          "cost": 140,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 155,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "storm-speeder-thunderstrike": [
+        {
+          "models": 1,
+          "cost": 155,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 170,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "sword-brethren-squad": [
+        {
+          "models": 4,
+          "cost": 105,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 130,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 9,
+          "cost": 235,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 10,
+          "cost": 260,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 4,
+          "cost": 125,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 5,
+          "cost": 150,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 9,
+          "cost": 255,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 10,
+          "cost": 280,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "terminator-assault-squad": [
+        {
+          "models": 5,
+          "cost": 170,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 10,
+          "cost": 360,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 210,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 10,
+          "cost": 400,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "terminator-squad": [
+        {
+          "models": 5,
+          "cost": 190,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 10,
+          "cost": 400,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 230,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 10,
+          "cost": 440,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "the-sanguinor": [
+        {
+          "models": 1,
+          "cost": 110
+        }
+      ],
+      "thunderwolf-cavalry": [
+        {
+          "models": 3,
+          "cost": 115,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "cost": 240,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 3,
+          "cost": 145,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "cost": 270,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "vanguard-veteran-squad-with-jump-packs": [
+        {
+          "models": 5,
+          "cost": 100,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 10,
+          "cost": 210,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 120,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 10,
+          "cost": 230,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "venerable-dreadnought": [
+        {
+          "models": 1,
+          "cost": 140,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 150,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "wardens-of-ultramar": [
+        {
+          "models": 6,
+          "cost": 135
+        }
+      ],
+      "wolf-guard-headtakers": [
+        {
+          "models": 3,
+          "cost": 85,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "cost": 115,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "cost": 170,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 12,
+          "cost": 230,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 3,
+          "cost": 95,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "cost": 125,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "cost": 180,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 12,
+          "cost": 240,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "wolf-guard-terminators": [
+        {
+          "models": 5,
+          "cost": 180,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 10,
+          "cost": 385,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 220,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 10,
+          "cost": 425,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "wulfen-with-storm-shields": [
+        {
+          "models": 5,
+          "cost": 130,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 10,
+          "cost": 275,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 160,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 10,
+          "cost": 305,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ]
+    },
+    "adeptus-custodes": {
+      "aquilon-terminators-with-solarite-power-gauntlets": [
+        {
+          "models": 3,
+          "cost": 270,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 3,
+          "cost": 300,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "aquilon-terminators-with-solarite-power-talons": [
+        {
+          "models": 3,
+          "cost": 260,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 3,
+          "cost": 290,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "blade-champion": [
+        {
+          "models": 1,
+          "cost": 165,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 185,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "contemptor-galatus-dreadnought": [
+        {
+          "models": 1,
+          "cost": 230,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 260,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "coronus-grav-carrier": [
+        {
+          "models": 1,
+          "cost": 210,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 230,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "custodian-guard-sodality": [
+        {
+          "models": 3,
+          "cost": 230,
+          "unit_count_min": 1,
+          "unit_count_max": 3
+        },
+        {
+          "models": 3,
+          "cost": 260,
+          "unit_count_min": 4,
+          "unit_count_max": null
+        }
+      ],
+      "custodian-wardens": [
+        {
+          "models": 2,
+          "cost": 190,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 3,
+          "cost": 285,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 2,
+          "cost": 220,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 3,
+          "cost": 315,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "gyrfalcon-jetbike-sodality": [
+        {
+          "models": 2,
+          "cost": 250,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 2,
+          "cost": 280,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "pallas-grav-attack": [
+        {
+          "models": 1,
+          "cost": 125,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 135,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "sentinel-guard-sodality": [
+        {
+          "models": 3,
+          "cost": 230,
+          "unit_count_min": 1,
+          "unit_count_max": 3
+        },
+        {
+          "models": 3,
+          "cost": 260,
+          "unit_count_min": 4,
+          "unit_count_max": null
+        }
+      ],
+      "shield-captain-in-allarus-terminator-armour": [
+        {
+          "models": 1,
+          "cost": 175,
+          "unit_count_min": 1,
+          "unit_count_max": 1
+        },
+        {
+          "models": 1,
+          "cost": 195,
+          "unit_count_min": 2,
+          "unit_count_max": null
+        }
+      ],
+      "telemon-heavy-dreadnought": [
+        {
+          "models": 1,
+          "cost": 290,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 320,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "trajann-valoris": [
+        {
+          "models": 1,
+          "cost": 280
+        }
+      ],
+      "venatari-with-kinetic-destroyers": [
+        {
+          "models": 3,
+          "cost": 230,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 3,
+          "cost": 255,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "vertus-praetors": [
+        {
+          "models": 2,
+          "cost": 220,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 3,
+          "cost": 330,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 2,
+          "cost": 240,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 3,
+          "cost": 350,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ]
+    },
+    "adeptus-mechanicus": {
+      "belisarius-cawl": [
+        {
+          "models": 1,
+          "cost": 245
+        }
+      ],
+      "corpuscarii-electro-priests": [
+        {
+          "models": 5,
+          "cost": 50
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 100
+        }
+      ],
+      "fulgurite-electro-priests": [
+        {
+          "models": 5,
+          "cost": 55
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 110
+        }
+      ],
+      "hastarii-exterminators": [
+        {
+          "models": 5,
+          "cost": 90,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 105,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "ironstrider-ballistarii": [
+        {
+          "models": 1,
+          "cost": 85,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 2,
+          "cost": 170,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 3,
+          "cost": 265,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 100,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 2,
+          "cost": 185,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 3,
+          "cost": 280,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "kastelan-robots": [
+        {
+          "models": 2,
+          "cost": 150,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 3,
+          "models_max": 4,
+          "cost": 320,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 2,
+          "cost": 180,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 3,
+          "models_max": 4,
+          "cost": 350,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "kataphron-breachers": [
+        {
+          "models": 3,
+          "cost": 130
+        },
+        {
+          "models": 4,
+          "models_max": 6,
+          "cost": 260
+        }
+      ],
+      "onager-dunecrawler": [
+        {
+          "models": 1,
+          "cost": 160
+        }
+      ],
+      "skitarii-marshal": [
+        {
+          "models": 1,
+          "cost": 30
+        }
+      ],
+      "skitarii-vanguard": [
+        {
+          "models": 10,
+          "cost": 80
+        }
+      ],
+      "skorpius-disintegrator": [
+        {
+          "models": 1,
+          "cost": 170
+        }
+      ],
+      "sydonian-dragoons-with-radium-jezzails": [
+        {
+          "models": 1,
+          "cost": 50
+        },
+        {
+          "models": 2,
+          "cost": 90
+        },
+        {
+          "models": 3,
+          "cost": 130
+        }
+      ],
+      "tech-priest-enginseer": [
+        {
+          "models": 1,
+          "cost": 65
+        }
+      ],
+      "thulia-ghuld": [
+        {
+          "models": 1,
+          "cost": 205
+        }
+      ]
+    },
+    "adeptus-titanicus": {
+      "reaver-titan": [
+        {
+          "models": 1,
+          "cost": 200
+        }
+      ],
+      "warbringer-nemesis-titan": [
+        {
+          "models": 1,
+          "cost": 600
+        }
+      ],
+      "warhound-titan": [
+        {
+          "models": 1,
+          "cost": 100
+        }
+      ],
+      "warlord-titan": [
+        {
+          "models": 1,
+          "cost": 500
+        }
+      ]
+    },
+    "aeldari": {
+      "asurmen": [
+        {
+          "models": 1,
+          "cost": 125
+        }
+      ],
+      "corsair-skyreavers": [
+        {
+          "models": 5,
+          "cost": 70
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 140
+        }
+      ],
+      "corsair-voidscarred": [
+        {
+          "models": 5,
+          "cost": 70
+        },
+        {
+          "models": 6,
+          "models_max": 13,
+          "cost": 125
+        }
+      ],
+      "crimson-hunter": [
+        {
+          "models": 1,
+          "cost": 145
+        }
+      ],
+      "death-jester": [
+        {
+          "models": 1,
+          "cost": 60
+        }
+      ],
+      "eldrad-ulthran": [
+        {
+          "models": 1,
+          "cost": 110
+        }
+      ],
+      "fire-prism": [
+        {
+          "models": 1,
+          "cost": 140,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 150,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "hemlock-wraithfighter": [
+        {
+          "models": 1,
+          "cost": 140
+        }
+      ],
+      "maugan-ra": [
+        {
+          "models": 1,
+          "cost": 90
+        }
+      ],
+      "night-spinner": [
+        {
+          "models": 1,
+          "cost": 155,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 185,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "phantom-titan": [
+        {
+          "models": 1,
+          "cost": 100
+        }
+      ],
+      "revenant-titan": [
+        {
+          "models": 1,
+          "cost": 100
+        }
+      ],
+      "shroud-runners": [
+        {
+          "models": 3,
+          "cost": 85
+        },
+        {
+          "models": 4,
+          "models_max": 6,
+          "cost": 165
+        }
+      ],
+      "skyweavers": [
+        {
+          "models": 2,
+          "cost": 80
+        },
+        {
+          "models": 3,
+          "models_max": 4,
+          "cost": 160
+        }
+      ],
+      "solitaire": [
+        {
+          "models": 1,
+          "cost": 95
+        }
+      ],
+      "striking-scorpions": [
+        {
+          "models": 5,
+          "cost": 70
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 130
+        }
+      ],
+      "swooping-hawks": [
+        {
+          "models": 5,
+          "cost": 90,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 190,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 105,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 205,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "troupe": [
+        {
+          "models": 5,
+          "cost": 75
+        },
+        {
+          "models": 6,
+          "cost": 90
+        },
+        {
+          "models": 7,
+          "models_max": 11,
+          "cost": 175
+        },
+        {
+          "models": 12,
+          "cost": 180
+        }
+      ],
+      "voidweaver": [
+        {
+          "models": 1,
+          "cost": 105
+        }
+      ],
+      "warp-spiders": [
+        {
+          "models": 5,
+          "cost": 100,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 190,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 120,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 210,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ]
+    },
+    "agents-of-the-imperium": {
+      "callidus-assassin": [
+        {
+          "models": 1,
+          "cost": 90
+        }
+      ],
+      "culexus-assassin": [
+        {
+          "models": 1,
+          "cost": 75
+        }
+      ],
+      "eversor-assassin": [
+        {
+          "models": 1,
+          "cost": 90
+        }
+      ],
+      "exaction-squad": [
+        {
+          "models": 11,
+          "cost": 80
+        }
+      ],
+      "imperial-navy-breachers": [
+        {
+          "models": 10,
+          "cost": 80
+        }
+      ],
+      "inquisitorial-agents": [
+        {
+          "models": 6,
+          "cost": 50
+        },
+        {
+          "models": 12,
+          "cost": 100
+        }
+      ],
+      "sisters-of-battle-immolator": [
+        {
+          "models": 1,
+          "cost": 100,
+          "unit_count_min": 1,
+          "unit_count_max": 3
+        },
+        {
+          "models": 1,
+          "cost": 110,
+          "unit_count_min": 4,
+          "unit_count_max": null
+        }
+      ],
+      "sisters-of-battle-squad": [
+        {
+          "models": 10,
+          "cost": 90
+        }
+      ],
+      "vigilant-squad": [
+        {
+          "models": 11,
+          "cost": 75
+        }
+      ],
+      "vindicare-assassin": [
+        {
+          "models": 1,
+          "cost": 100
+        }
+      ]
+    },
+    "astra-militarum": {
+      "cadian-shock-troops": [
+        {
+          "models": 10,
+          "cost": 65
+        },
+        {
+          "models": 20,
+          "cost": 130
+        }
+      ],
+      "catachan-jungle-fighters": [
+        {
+          "models": 10,
+          "cost": 65
+        },
+        {
+          "models": 20,
+          "cost": 120
+        }
+      ],
+      "commissar-yarrick": [
+        {
+          "models": 1,
+          "cost": 130
+        }
+      ],
+      "death-korps-of-krieg": [
+        {
+          "models": 10,
+          "cost": 65
+        },
+        {
+          "models": 20,
+          "cost": 130
+        }
+      ],
+      "hellhound": [
+        {
+          "models": 1,
+          "cost": 105,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 115,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "hippogriff-afv": [
+        {
+          "models": 1,
+          "cost": 70
+        },
+        {
+          "models": 2,
+          "cost": 130
+        }
+      ],
+      "leman-russ-commander": [
+        {
+          "models": 1,
+          "cost": 180,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 195,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "militarum-tempestus-command-squad": [
+        {
+          "models": 5,
+          "cost": 90,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 110,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "rogal-dorn-battle-tank": [
+        {
+          "models": 1,
+          "cost": 245,
+          "unit_count_min": 1,
+          "unit_count_max": 1
+        },
+        {
+          "models": 1,
+          "cost": 260,
+          "unit_count_min": 2,
+          "unit_count_max": null
+        }
+      ],
+      "rogal-dorn-commander": [
+        {
+          "models": 1,
+          "cost": 275,
+          "unit_count_min": 1,
+          "unit_count_max": 1
+        },
+        {
+          "models": 1,
+          "cost": 290,
+          "unit_count_min": 2,
+          "unit_count_max": null
+        }
+      ],
+      "tempestus-scions": [
+        {
+          "models": 5,
+          "cost": 70
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 150
+        }
+      ],
+      "ursula-creed": [
+        {
+          "models": 1,
+          "cost": 70
+        }
+      ]
+    },
+    "chaos-daemons": {
+      "bloodletters": [
+        {
+          "models": 10,
+          "cost": 100
+        }
+      ],
+      "bloodmaster": [
+        {
+          "models": 1,
+          "cost": 55
+        }
+      ],
+      "bloodthirster": [
+        {
+          "models": 1,
+          "cost": 310,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 325,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "blue-horrors": [
+        {
+          "models": 10,
+          "cost": 115
+        }
+      ],
+      "burning-chariot": [
+        {
+          "models": 1,
+          "cost": 105
+        }
+      ],
+      "contorted-epitome": [
+        {
+          "models": 1,
+          "cost": 100,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 110,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "daemon-prince-of-chaos": [
+        {
+          "models": 1,
+          "cost": 190
+        }
+      ],
+      "daemon-prince-of-chaos-with-wings": [
+        {
+          "models": 1,
+          "cost": 175
+        }
+      ],
+      "daemonettes": [
+        {
+          "models": 10,
+          "cost": 90
+        }
+      ],
+      "fiends": [
+        {
+          "models": 3,
+          "cost": 90,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 4,
+          "models_max": 6,
+          "cost": 180,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 3,
+          "cost": 115,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 4,
+          "models_max": 6,
+          "cost": 205,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "great-unclean-one": [
+        {
+          "models": 1,
+          "cost": 255,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 270,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "kairos-fateweaver": [
+        {
+          "models": 1,
+          "cost": 285
+        }
+      ],
+      "lord-of-change": [
+        {
+          "models": 1,
+          "cost": 310,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 330,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "nurglings": [
+        {
+          "models": 3,
+          "cost": 40
+        },
+        {
+          "models": 4,
+          "models_max": 6,
+          "cost": 90
+        }
+      ],
+      "plague-drones": [
+        {
+          "models": 3,
+          "cost": 100
+        },
+        {
+          "models": 4,
+          "models_max": 6,
+          "cost": 200
+        }
+      ],
+      "plaguebearers": [
+        {
+          "models": 10,
+          "cost": 105
+        }
+      ],
+      "rotigus": [
+        {
+          "models": 1,
+          "cost": 270
+        }
+      ],
+      "the-changeling": [
+        {
+          "models": 1,
+          "cost": 95
+        }
+      ],
+      "the-masque-of-slaanesh": [
+        {
+          "models": 1,
+          "cost": 85
+        }
+      ]
+    },
+    "chaos-knights": {
+      "knight-tyrant": [
+        {
+          "models": 1,
+          "cost": 400,
+          "unit_count_min": 1,
+          "unit_count_max": 1
+        },
+        {
+          "models": 1,
+          "cost": 420,
+          "unit_count_min": 2,
+          "unit_count_max": null
+        }
+      ]
+    },
+    "chaos-space-marines": {
+      "chaos-bikers": [
+        {
+          "models": 3,
+          "cost": 75
+        },
+        {
+          "models": 4,
+          "models_max": 6,
+          "cost": 150
+        }
+      ],
+      "chaos-lord-with-jump-pack": [
+        {
+          "models": 1,
+          "cost": 75
+        }
+      ],
+      "chaos-predator-annihilator": [
+        {
+          "models": 1,
+          "cost": 130,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 140,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "chaos-predator-destructor": [
+        {
+          "models": 1,
+          "cost": 135,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 145,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "chaos-rhino": [
+        {
+          "models": 1,
+          "cost": 75,
+          "unit_count_min": 1,
+          "unit_count_max": 3
+        },
+        {
+          "models": 1,
+          "cost": 85,
+          "unit_count_min": 4,
+          "unit_count_max": null
+        }
+      ],
+      "chaos-terminator-squad": [
+        {
+          "models": 5,
+          "cost": 185,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 390,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 225,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 430,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "chaos-vindicator": [
+        {
+          "models": 1,
+          "cost": 170,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 180,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "chosen": [
+        {
+          "models": 5,
+          "cost": 130,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 260,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 140,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 270,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "cypher": [
+        {
+          "models": 1,
+          "cost": 90
+        }
+      ],
+      "haarken-worldclaimer": [
+        {
+          "models": 1,
+          "cost": 85
+        }
+      ],
+      "havocs": [
+        {
+          "models": 5,
+          "cost": 125,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 135,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "heldrake": [
+        {
+          "models": 1,
+          "cost": 155
+        }
+      ],
+      "legionaries": [
+        {
+          "models": 5,
+          "cost": 85
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 165
+        }
+      ],
+      "master-of-executions": [
+        {
+          "models": 1,
+          "cost": 65
+        }
+      ],
+      "masters-of-the-maelstrom": [
+        {
+          "models": 5,
+          "cost": 140
+        }
+      ],
+      "obliterators": [
+        {
+          "models": 2,
+          "cost": 150,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 2,
+          "cost": 160,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "possessed": [
+        {
+          "models": 5,
+          "cost": 120,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 260,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 140,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 280,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "raptors": [
+        {
+          "models": 5,
+          "cost": 105,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 210,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 115,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 220,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "red-corsairs-raiders": [
+        {
+          "models": 5,
+          "cost": 110,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 200,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 120,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 210,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "warp-talons": [
+        {
+          "models": 5,
+          "cost": 115,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 290,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 125,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 300,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ]
+    },
+    "death-guard": {
+      "blightlord-terminators": [
+        {
+          "models": 3,
+          "cost": 115,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 4,
+          "models_max": 5,
+          "cost": 185,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 390,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 3,
+          "cost": 145,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 4,
+          "models_max": 5,
+          "cost": 215,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 420,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "chaos-rhino": [
+        {
+          "models": 1,
+          "cost": 85,
+          "unit_count_min": 1,
+          "unit_count_max": 3
+        },
+        {
+          "models": 1,
+          "cost": 95,
+          "unit_count_min": 4,
+          "unit_count_max": null
+        }
+      ],
+      "daemon-prince-of-nurgle": [
+        {
+          "models": 1,
+          "cost": 170
+        }
+      ],
+      "great-unclean-one": [
+        {
+          "models": 1,
+          "cost": 255,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 270,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "malignant-plaguecaster": [
+        {
+          "models": 1,
+          "cost": 75,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 85,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "mortarion": [
+        {
+          "models": 1,
+          "cost": 390
+        }
+      ],
+      "myphitic-blight-haulers": [
+        {
+          "models": 1,
+          "cost": 105,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 2,
+          "cost": 190,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 115,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 2,
+          "cost": 200,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "nurglings": [
+        {
+          "models": 3,
+          "cost": 40
+        },
+        {
+          "models": 4,
+          "models_max": 6,
+          "cost": 90
+        }
+      ],
+      "plague-drones": [
+        {
+          "models": 3,
+          "cost": 100
+        },
+        {
+          "models": 4,
+          "models_max": 6,
+          "cost": 200
+        }
+      ],
+      "plague-marines": [
+        {
+          "models": 5,
+          "cost": 100
+        },
+        {
+          "models": 6,
+          "models_max": 7,
+          "cost": 125
+        },
+        {
+          "models": 8,
+          "models_max": 10,
+          "cost": 190
+        }
+      ],
+      "plaguebearers": [
+        {
+          "models": 10,
+          "cost": 105
+        }
+      ],
+      "poxwalkers": [
+        {
+          "models": 10,
+          "cost": 65
+        },
+        {
+          "models": 11,
+          "models_max": 20,
+          "cost": 140
+        }
+      ],
+      "rotigus": [
+        {
+          "models": 1,
+          "cost": 270
+        }
+      ],
+      "typhus": [
+        {
+          "models": 1,
+          "cost": 105
+        }
+      ]
+    },
+    "drukhari": {
+      "drazhar": [
+        {
+          "models": 1,
+          "cost": 80
+        }
+      ],
+      "hand-of-the-archon": [
+        {
+          "models": 10,
+          "cost": 110
+        }
+      ],
+      "kabalite-warriors": [
+        {
+          "models": 10,
+          "cost": 100
+        }
+      ],
+      "mandrakes": [
+        {
+          "models": 5,
+          "cost": 75,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 150,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 85,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 160,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "razorwing-jetfighter": [
+        {
+          "models": 1,
+          "cost": 155
+        }
+      ],
+      "scourges-with-shardcarbines": [
+        {
+          "models": 5,
+          "cost": 70,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 80,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "voidraven-bomber": [
+        {
+          "models": 1,
+          "cost": 225
+        }
+      ]
+    },
+    "emperors-children": {
+      "chaos-rhino": [
+        {
+          "models": 1,
+          "cost": 75,
+          "unit_count_min": 1,
+          "unit_count_max": 3
+        },
+        {
+          "models": 1,
+          "cost": 85,
+          "unit_count_min": 4,
+          "unit_count_max": null
+        }
+      ],
+      "daemon-prince-of-slaanesh-with-wings": [
+        {
+          "models": 1,
+          "cost": 190,
+          "unit_count_min": 1,
+          "unit_count_max": 1
+        },
+        {
+          "models": 1,
+          "cost": 210,
+          "unit_count_min": 2,
+          "unit_count_max": null
+        }
+      ],
+      "daemonettes": [
+        {
+          "models": 10,
+          "cost": 90
+        }
+      ],
+      "fiends": [
+        {
+          "models": 3,
+          "cost": 90
+        },
+        {
+          "models": 4,
+          "models_max": 6,
+          "cost": 180
+        }
+      ],
+      "fulgrim": [
+        {
+          "models": 1,
+          "cost": 315
+        }
+      ],
+      "heldrake": [
+        {
+          "models": 1,
+          "cost": 155
+        }
+      ],
+      "infractors": [
+        {
+          "models": 5,
+          "cost": 90
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 175
+        }
+      ],
+      "noise-marines": [
+        {
+          "models": 6,
+          "cost": 150,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "cost": 165,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ]
+    },
+    "genestealer-cults": {
+      "aberrants": [
+        {
+          "models": 5,
+          "cost": 150,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 300,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 160,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 310,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "abominant": [
+        {
+          "models": 1,
+          "cost": 95,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 105,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "atalan-jackals": [
+        {
+          "models": 5,
+          "cost": 85,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 10,
+          "cost": 150,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 95,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 10,
+          "cost": 160,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "patriarch": [
+        {
+          "models": 1,
+          "cost": 85
+        }
+      ],
+      "primus": [
+        {
+          "models": 1,
+          "cost": 75
+        }
+      ],
+      "purestrain-genestealers": [
+        {
+          "models": 5,
+          "cost": 80,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 150,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 90,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 160,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ]
+    },
+    "grey-knights": {
+      "brotherhood-chaplain": [
+        {
+          "models": 1,
+          "cost": 60
+        }
+      ],
+      "brotherhood-librarian": [
+        {
+          "models": 1,
+          "cost": 85,
+          "unit_count_min": 1,
+          "unit_count_max": 1
+        },
+        {
+          "models": 1,
+          "cost": 95,
+          "unit_count_min": 2,
+          "unit_count_max": null
+        }
+      ],
+      "grand-master-voldus": [
+        {
+          "models": 1,
+          "cost": 120
+        }
+      ],
+      "nemesis-dreadknight": [
+        {
+          "models": 1,
+          "cost": 195,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 210,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "paladin-squad": [
+        {
+          "models": 4,
+          "cost": 185,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 230,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "models_max": 8,
+          "cost": 370,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 9,
+          "models_max": 10,
+          "cost": 460,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 4,
+          "cost": 225,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 5,
+          "cost": 270,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "models_max": 8,
+          "cost": 410,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 9,
+          "models_max": 10,
+          "cost": 500,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "razorback": [
+        {
+          "models": 1,
+          "cost": 80,
+          "unit_count_min": 1,
+          "unit_count_max": 3
+        },
+        {
+          "models": 1,
+          "cost": 90,
+          "unit_count_min": 4,
+          "unit_count_max": null
+        }
+      ],
+      "rhino": [
+        {
+          "models": 1,
+          "cost": 75,
+          "unit_count_min": 1,
+          "unit_count_max": 3
+        },
+        {
+          "models": 1,
+          "cost": 85,
+          "unit_count_min": 4,
+          "unit_count_max": null
+        }
+      ]
+    },
+    "imperial-knights": {
+      "knight-castellan": [
+        {
+          "models": 1,
+          "cost": 435,
+          "unit_count_min": 1,
+          "unit_count_max": 1
+        },
+        {
+          "models": 1,
+          "cost": 460,
+          "unit_count_min": 2,
+          "unit_count_max": null
+        }
+      ],
+      "knight-valiant": [
+        {
+          "models": 1,
+          "cost": 400,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 415,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ]
+    },
+    "leagues-of-votann": {
+      "kahl": [
+        {
+          "models": 1,
+          "cost": 75
+        }
+      ],
+      "uthar-the-destined": [
+        {
+          "models": 1,
+          "cost": 80
+        }
+      ]
+    },
+    "necrons": {
+      "canoptek-doomstalker": [
+        {
+          "models": 1,
+          "cost": 125
+        }
+      ],
+      "canoptek-spyders": [
+        {
+          "models": 1,
+          "cost": 60
+        },
+        {
+          "models": 2,
+          "cost": 100
+        }
+      ],
+      "chronomancer": [
+        {
+          "models": 1,
+          "cost": 60,
+          "unit_count_min": 1,
+          "unit_count_max": 1
+        },
+        {
+          "models": 1,
+          "cost": 70,
+          "unit_count_min": 2,
+          "unit_count_max": null
+        }
+      ],
+      "geomancer": [
+        {
+          "models": 1,
+          "cost": 65
+        }
+      ],
+      "hexmark-destroyer": [
+        {
+          "models": 1,
+          "cost": 65
+        }
+      ],
+      "immortals": [
+        {
+          "models": 5,
+          "cost": 65
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 120
+        }
+      ],
+      "necron-warriors": [
+        {
+          "models": 10,
+          "cost": 80
+        },
+        {
+          "models": 11,
+          "models_max": 20,
+          "cost": 180
+        }
+      ]
+    },
+    "orks": {
+      "bannernob": [
+        {
+          "models": 1,
+          "cost": 25
+        }
+      ],
+      "battlewagon": [
+        {
+          "models": 1,
+          "cost": 170,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 190,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "big-mek-dakkarig": [
+        {
+          "models": 1,
+          "cost": 165,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 190,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "breaka-boyz": [
+        {
+          "models": 6,
+          "cost": 110,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "cost": 120,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "gorkanaut": [
+        {
+          "models": 1,
+          "cost": 305,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 335,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "gretchin": [
+        {
+          "models": 10,
+          "cost": 45
+        },
+        {
+          "models": 20,
+          "cost": 90
+        }
+      ],
+      "kill-rig": [
+        {
+          "models": 1,
+          "cost": 185,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 205,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "killa-kans": [
+        {
+          "models": 3,
+          "cost": 130,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 4,
+          "models_max": 6,
+          "cost": 285,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 3,
+          "cost": 170,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 4,
+          "models_max": 6,
+          "cost": 325,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "kommandos": [
+        {
+          "models": 10,
+          "cost": 115
+        }
+      ],
+      "mek": [
+        {
+          "models": 1,
+          "cost": 65
+        }
+      ],
+      "morkanaut": [
+        {
+          "models": 1,
+          "cost": 325,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 355,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "nazdreg": [
+        {
+          "models": 1,
+          "cost": 175
+        }
+      ],
+      "nobz": [
+        {
+          "models": 5,
+          "cost": 110,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 220,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 130,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 240,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "squighog-boyz": [
+        {
+          "models": 4,
+          "cost": 120,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 8,
+          "cost": 240,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 4,
+          "cost": 150,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 8,
+          "cost": 270,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "stormboyz": [
+        {
+          "models": 5,
+          "cost": 65
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 130
+        }
+      ],
+      "tankbustas": [
+        {
+          "models": 6,
+          "cost": 170,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "cost": 180,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "trukk": [
+        {
+          "models": 1,
+          "cost": 70,
+          "unit_count_min": 1,
+          "unit_count_max": 3
+        },
+        {
+          "models": 1,
+          "cost": 80,
+          "unit_count_min": 4,
+          "unit_count_max": null
+        }
+      ]
+    },
+    "tau-empire": {
+      "cadre-fireblade": [
+        {
+          "models": 1,
+          "cost": 40
+        }
+      ],
+      "ethereal": [
+        {
+          "models": 1,
+          "cost": 40
+        }
+      ],
+      "manta": [
+        {
+          "models": 1,
+          "cost": 100
+        }
+      ],
+      "riptide-battlesuit": [
+        {
+          "models": 1,
+          "cost": 180,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 210,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "stormsurge": [
+        {
+          "models": 1,
+          "cost": 360,
+          "unit_count_min": 1,
+          "unit_count_max": 1
+        },
+        {
+          "models": 1,
+          "cost": 385,
+          "unit_count_min": 2,
+          "unit_count_max": null
+        }
+      ],
+      "strike-team": [
+        {
+          "models": 10,
+          "cost": 65
+        }
+      ],
+      "the-twin-lance": [
+        {
+          "models": 2,
+          "cost": 250
+        }
+      ],
+      "tidewall-shieldline": [
+        {
+          "models": 1,
+          "cost": 85
+        },
+        {
+          "models": 1,
+          "cost": 20
+        }
+      ]
+    },
+    "thousand-sons": {
+      "ahriman": [
+        {
+          "models": 1,
+          "cost": 95
+        }
+      ],
+      "chaos-vindicator": [
+        {
+          "models": 1,
+          "cost": 175,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 185,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "daemon-prince-of-tzeentch": [
+        {
+          "models": 1,
+          "cost": 185
+        }
+      ],
+      "daemon-prince-of-tzeentch-with-wings": [
+        {
+          "models": 1,
+          "cost": 160,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 180,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "exalted-sorcerer-on-disc-of-tzeentch": [
+        {
+          "models": 1,
+          "cost": 85
+        }
+      ],
+      "helbrute": [
+        {
+          "models": 1,
+          "cost": 100
+        }
+      ],
+      "heldrake": [
+        {
+          "models": 1,
+          "cost": 160
+        }
+      ],
+      "infernal-master": [
+        {
+          "models": 1,
+          "cost": 100
+        }
+      ],
+      "kairos-fateweaver": [
+        {
+          "models": 1,
+          "cost": 285
+        }
+      ],
+      "lord-of-change": [
+        {
+          "models": 1,
+          "cost": 310,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 330,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "magnus-the-red": [
+        {
+          "models": 1,
+          "cost": 440
+        }
+      ],
+      "pink-horrors": [
+        {
+          "models": 10,
+          "cost": 105
+        }
+      ],
+      "rubric-marines": [
+        {
+          "models": 5,
+          "cost": 105,
+          "unit_count_min": 1,
+          "unit_count_max": 3
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 190,
+          "unit_count_min": 1,
+          "unit_count_max": 3
+        },
+        {
+          "models": 5,
+          "cost": 115,
+          "unit_count_min": 4,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 200,
+          "unit_count_min": 4,
+          "unit_count_max": null
+        }
+      ],
+      "scarab-occult-terminators": [
+        {
+          "models": 5,
+          "cost": 190,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 425,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 230,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 465,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "sorcerer": [
+        {
+          "models": 1,
+          "cost": 95,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 105,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ]
+    },
+    "titanicus-traitoris": {
+      "chaos-reaver-titan": [
+        {
+          "models": 1,
+          "cost": 200
+        }
+      ],
+      "chaos-warbringer-nemesis-titan": [
+        {
+          "models": 1,
+          "cost": 600
+        }
+      ],
+      "chaos-warhound-titan": [
+        {
+          "models": 1,
+          "cost": 100
+        }
+      ],
+      "chaos-warlord-titan": [
+        {
+          "models": 1,
+          "cost": 500
+        }
+      ]
+    },
+    "tyranids": {
+      "broodlord": [
+        {
+          "models": 1,
+          "cost": 85
+        }
+      ],
+      "exocrine": [
+        {
+          "models": 1,
+          "cost": 145,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 155,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "genestealers": [
+        {
+          "models": 5,
+          "cost": 80,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 150,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 5,
+          "cost": 90,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 6,
+          "models_max": 10,
+          "cost": 160,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "harpy": [
+        {
+          "models": 1,
+          "cost": 175
+        }
+      ],
+      "neurogaunts": [
+        {
+          "models": 11,
+          "cost": 45
+        },
+        {
+          "models": 22,
+          "cost": 90
+        }
+      ],
+      "norn-assimilator": [
+        {
+          "models": 1,
+          "cost": 250,
+          "unit_count_min": 1,
+          "unit_count_max": 1
+        },
+        {
+          "models": 1,
+          "cost": 290,
+          "unit_count_min": 2,
+          "unit_count_max": null
+        }
+      ],
+      "norn-emissary": [
+        {
+          "models": 1,
+          "cost": 250,
+          "unit_count_min": 1,
+          "unit_count_max": 1
+        },
+        {
+          "models": 1,
+          "cost": 280,
+          "unit_count_min": 2,
+          "unit_count_max": null
+        }
+      ],
+      "old-one-eye": [
+        {
+          "models": 1,
+          "cost": 140
+        }
+      ],
+      "venomthropes": [
+        {
+          "models": 3,
+          "cost": 85
+        },
+        {
+          "models": 4,
+          "models_max": 6,
+          "cost": 140
+        }
+      ]
+    },
+    "world-eaters": {
+      "angron": [
+        {
+          "models": 1,
+          "cost": 350
+        }
+      ],
+      "bloodthirster": [
+        {
+          "models": 1,
+          "cost": 310,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 325,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "chaos-rhino": [
+        {
+          "models": 1,
+          "cost": 80,
+          "unit_count_min": 1,
+          "unit_count_max": 3
+        },
+        {
+          "models": 1,
+          "cost": 90,
+          "unit_count_min": 4,
+          "unit_count_max": null
+        }
+      ],
+      "daemon-prince-of-khorne": [
+        {
+          "models": 1,
+          "cost": 180
+        }
+      ],
+      "exalted-eightbound": [
+        {
+          "models": 3,
+          "cost": 135,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 4,
+          "models_max": 6,
+          "cost": 270,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 3,
+          "cost": 150,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        },
+        {
+          "models": 4,
+          "models_max": 6,
+          "cost": 285,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "forgefiend": [
+        {
+          "models": 1,
+          "cost": 150,
+          "unit_count_min": 1,
+          "unit_count_max": 2
+        },
+        {
+          "models": 1,
+          "cost": 165,
+          "unit_count_min": 3,
+          "unit_count_max": null
+        }
+      ],
+      "heldrake": [
+        {
+          "models": 1,
+          "cost": 155
+        }
+      ],
+      "khorne-berzerkers": [
+        {
+          "models": 10,
+          "cost": 180
+        },
+        {
+          "models": 11,
+          "models_max": 20,
+          "cost": 340
+        }
+      ],
+      "lord-on-juggernaut": [
+        {
+          "models": 1,
+          "cost": 105
+        }
+      ]
+    }
+  },
+  "allied": {
+    "adeptus-astartes": {
+      "assault-intercessor-squad": {
+        "blood-angels": null
+      },
+      "assault-intercessors-with-jump-packs": {
+        "blood-angels": null
+      },
+      "bladeguard-veteran-squad": {
+        "blood-angels": null
+      },
+      "captain-with-jump-pack": {
+        "blood-angels": null
+      },
+      "chaplain-with-jump-pack": {
+        "blood-angels": null
+      },
+      "outrider-squad": {
+        "blood-angels": null
+      },
+      "repulsor-executioner": {
+        "blood-angels": null,
+        "dark-angels": null,
+        "deathwatch": null,
+        "space-wolves": null
+      },
+      "sternguard-veteran-squad": {
+        "black-templars": null
+      },
+      "vanguard-veteran-squad-with-jump-packs": {
+        "blood-angels": null
+      },
+      "venerable-dreadnought": {
+        "space-wolves": null
+      }
+    }
+  },
+  "wargear": {
+    "adepta-sororitas": {
+      "paragon-warsuits/multi-melta-paragon-warsuits": 5
+    },
+    "adeptus-astartes": {
+      "eliminator-squad/las-fusil-eliminator-squad": 5,
+      "impulsor/bellicatus-missile-array": 5,
+      "impulsor/ironhail-skytalon-array": 5,
+      "terminator-assault-squad/storm-shield": 10,
+      "terminator-squad/chainfist-terminator-squad": 5
+    },
+    "adeptus-custodes": {
+      "shield-captain/praesidium-shield": 35
+    },
+    "adeptus-mechanicus": {
+      "ironstrider-ballistarii/twin-cognis-lascannon-ironstrider-ballistarii": 5
+    },
+    "chaos-space-marines": {
+      "defiler/hades-lascannon": 10
+    },
+    "death-guard": {
+      "defiler/hades-lascannon": 10
+    },
+    "emperors-children": {
+      "defiler/hades-lascannon": 10
+    },
+    "thousand-sons": {
+      "defiler/hades-lascannon": 10
+    },
+    "tyranids": {
+      "carnifexes/heavy-venom-cannon-carnifexes": 5,
+      "hive-tyrant/heavy-venom-cannon": 10
+    },
+    "world-eaters": {
+      "defiler/hades-lascannon": 10
+    }
+  },
+  "enhancements": {
+    "adepta-sororitas": {
+      "symphonic-payload-upgrade-chorus-of-condemnation-adepta-sororitas": 15
+    },
+    "adeptus-custodes": {
+      "augury-uplink-one-per-army-upgrade-might-of-the-moritoi-adeptus-custodes": 40,
+      "superior-creation-auric-champions-adeptus-custodes": 35
+    },
+    "adeptus-mechanicus": {
+      "necromechanic-cohort-cybernetica-adeptus-mechanicus": 40
+    },
+    "black-templars": {
+      "furious-assault-upgrade-assault-brethren-adeptus-astartes": 15,
+      "imperiums-sword-assault-brethren-adeptus-astartes": 30
+    },
+    "chaos-knights": {
+      "blade-of-celerity-lords-of-dread-chaos-knights": 25,
+      "blasphemous-engine-infernal-lance-chaos-knights": 25,
+      "blessing-of-the-dark-master-lords-of-dread-chaos-knights": 30,
+      "malevolent-heraldry-traitoris-lance-chaos-knights": 20
+    },
+    "death-guard": {
+      "cornucophagus-champions-of-contagion-death-guard": 20,
+      "host-of-the-hybridised-pox-paragons-of-putrescence-death-guard": 25,
+      "rejuvenating-swarm-paragons-of-putrescence-death-guard": 30
+    },
+    "leagues-of-votann": {
+      "graviton-vault-hearthfyre-arsenal-leagues-of-votann": 10,
+      "mantle-of-elders-hearthfyre-arsenal-leagues-of-votann": 15,
+      "writ-of-acquisition-persecution-prospect-leagues-of-votann": 20
+    },
+    "orks": {
+      "kaptins-hat-wreckas-orks": 35,
+      "targetin-gizmos-upgrade-blitz-brigade-orks": 35
+    },
+    "space-wolves": {
+      "wolf-touched-saga-of-the-beastslayer-space-wolves": 25
+    },
+    "thousand-sons": {
+      "curse-of-life-ritual-of-regeneration-thousand-sons": 30,
+      "diabolic-savant-changehost-of-deceit-thousand-sons": 15,
+      "lord-of-forbidden-lore-grand-coven-thousand-sons": 15
+    }
+  },
+  "detachments": {}
+}

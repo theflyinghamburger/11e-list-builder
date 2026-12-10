@@ -1,6 +1,12 @@
 # TODO
 
 ## Done
+- MFM points overrides (2026-12-10): scripts/fetch-mfm.js scrapes the new official
+  points site (40k-rules.warhammer-community.com, MFM v1.7) via its RSC flight
+  stream, matches by MFM UUID (dataset external_refs), and writes only values
+  that differ from the package to src/data/mfm-overrides.json; the adapter
+  patches them onto raw records at load. First sync: 304 unit tier tables,
+  15 wargear costs, 22 enhancements, 10 stale chapter allied tables dropped.
 - 40kdc migration (2026-12-10): all faction data from the @alpaca-software/40kdc-data
   package (lazy ~15 MB chunk, never in the main bundle). Adapter + legacy key
   migration for saved armies; v2 id-based army state; package points-tier pricing;
@@ -20,11 +26,21 @@
   layout, print stylesheet.
 
 ## Next
+- [ ] Not in the 40kdc dataset yet (scraper "unmatched"): Damned Legionnaires,
+  Blood Angels Chaplain with Jump Pack, Creations of Bile, Huron's Marauders,
+  Renegade Raiders, Reaper's Wager, Questoris Companions, Hexwarp Thrallband,
+  Rubricae Phalanx, Unending Swarm; Beacon Angelis enhancement (Deathwatch
+  Support). Fix upstream.
 - [ ] CI job running the scripts/test-*.js suite (no CI set up yet)
 
 ## Decisions
-- Faction data lives upstream (wn-mitch/40kdc-data); no local faction files or
-  scrapers. Data problems are fixed upstream and the package version bumped.
+- Faction data lives upstream (wn-mitch/40kdc-data); no local faction files.
+  Exception (2026-12-10, supersedes "no scrapers"): official points are scraped
+  locally into src/data/mfm-overrides.json because upstream lags MFM releases.
+  Non-points data problems are still fixed upstream.
+- Chapter pricing: overrides fill allied_points (host_faction) correctly, but
+  app pricing (unitPoints) still uses native points only. MFM v1.7 has no
+  chapter-specific prices, so this is moot until GW adds them again.
 - Rules/enhancement/stratagem text comes from the package ability describer;
   Wahapedia is no longer a data source (supersedes the 2026-08 decision).
 - Detachment names come from the dataset as-is; the old UPPERCASE convention is
