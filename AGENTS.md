@@ -14,7 +14,7 @@ Warhammer 40k 11e army list builder. 29 factions. Vite + React, no TypeScript.
 | `node scripts/fetch-mfm.js <url>` | Scrape MFM faction page → JSON (requires Node 22) |
 | `node scripts/validate-data.js` | Validate `src/data/*.json` (exit 1 on errors) |
 | `node scripts/test-costs.js` | Tiered pricing self-check (assert-based) |
-| `node scripts/test-yellowscribe.js` | YellowScribe .ros round-trip self-check (assert-based) |
+| `node scripts/test-yellowscribe.js` | Roster import/export self-check vs real NR fixtures (assert-based) |
 
 No lint, typecheck, or test framework configured.
 
@@ -27,6 +27,9 @@ No lint, typecheck, or test framework configured.
 - `src/utils/validate.js` — army composition validation (leader/support rules).
 - `src/utils/costs.js` — point cost calculation (flat, tiered, wargear).
 - `src/utils/dpBudget.js` — DP budget by point limit (1000→2, 2000→3, 3000→4).
+- `src/utils/roster.js` — roster pipeline: v2 army state ↔ canonical 40kdc Roster;
+  .ros/.rosz/.json import and .rosz export (package yellowscribe serializer +
+  rosterSchema namespace injection so exports round-trip).
 - `scripts/fetch-mfm.js` — MFM scraper (Cheerio + native fetch). Extracts detachments, units, costs, tiered pricing, leader/support.
 - `TODO.md` — phased implementation plan. Check before adding features to avoid duplicating in-progress work.
 

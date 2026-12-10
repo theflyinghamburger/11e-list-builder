@@ -17,13 +17,14 @@ import {
   dataset, units, factions, detachments, enhancements, stratagems,
   weapons, wargear, abilities,
   baseUnitPoints, wargearPoints, checkRoster,
+  importBattleScribe, tryImportRoster, exportRoster,
 } from '@alpaca-software/40kdc-data';
 import { normName } from '../utils/costs.js';
 
-// Re-exported so main-bundle code (validate.js) reaches the package through
-// the lazy chunk instead of statically importing it — a static import here
-// would collapse the dataset chunk back into the main bundle.
-export { dataset, checkRoster };
+// Re-exported so main-bundle code (validate.js, roster.js) reaches the package
+// through the lazy chunk instead of statically importing it — a static import
+// here would collapse the dataset chunk back into the main bundle.
+export { dataset, checkRoster, importBattleScribe, tryImportRoster, exportRoster };
 
 // Repo faction key → 40kdc faction id (saved armies may still carry old keys).
 export const LEGACY_FACTION_KEYS = {
@@ -254,6 +255,23 @@ export function resolveUnit(factionKey, nameOrId, loose = true) {
 export function getUnitView(factionKey, unitId) {
   if (!unitId) return null;
   return rosterUnits(factionScope(factionKey)).find((u) => u.id === unitId) ?? null;
+}
+
+// Detachment an enhancement id belongs to (roster imports map unit enhancements
+// back onto the selected detachments). Enhancement ids carry a faction suffix
+// and are unique across the dataset; fall back to a scan if get() is ambiguous.
+export function getEnhancementDetachment(enhancementId) {
+  try {
+    return enhancements.get(enhancementId)?.detachment_id ?? null;
+  } catch {
+    return [...enhancements].find((e) => e.id === enhancementId)?.detachment_id ?? null;
+  }
+}
+
+// Edition/dataslate stamp for exported rosters, from the faction record.
+export function getGameVersion(factionKey) {
+  const f = factions.find(resolveFactionKey(factionKey));
+  return rawOf(f)?.game_version ?? { edition: '11th', dataslate: null };
 }
 
 export function resolveDetachment(factionKey, name, loose = true) {
