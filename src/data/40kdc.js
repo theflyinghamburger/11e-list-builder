@@ -960,6 +960,23 @@ function compositionFor(unitId) {
 function fmtInches(v) { return v == null ? null : `${v}"`; }
 function fmtPlus(v) { return v == null ? null : `${v}+`; }
 
+// Weapon keyword label: `Anti-Infantry 4+`, `Rapid Fire 1`, `Lethal Hits`.
+// Mirrors the package's (unexported) yellowscribe `keywordLabel`.
+function weaponKeywordLabel(name, parameters) {
+  const tk = parameters?.target_keyword;
+  const th = parameters?.threshold;
+  if (typeof tk === 'string' && (typeof th === 'number' || typeof th === 'string')) return `${name}-${tk} ${th}+`;
+  const value = parameters?.value;
+  if (value != null) return `${name} ${String(value)}`;
+  return name;
+}
+
+function profileKeywords(w, i) {
+  try {
+    return (w.keywordsAt?.(i) ?? []).map((k) => weaponKeywordLabel(k.keyword.name, k.parameters)).join(', ') || null;
+  } catch { return null; }
+}
+
 function weaponRows(u, factionId) {
   const ranged = [];
   const melee = [];
@@ -967,18 +984,19 @@ function weaponRows(u, factionId) {
   for (const w of u.weapons ?? []) {
     if (seen.has(w.id)) continue;
     seen.add(w.id);
-    for (const prof of w.profiles ?? []) {
+    (w.profiles ?? []).forEach((prof, i) => {
       const stats = prof.stats ?? {};
+      const keywords = profileKeywords(w, i);
       if ((w.type ?? (prof.range != null ? 'ranged' : 'melee')) === 'melee') {
-        melee.push({ id: w.id, name: w.name, a: stats.A, ws: stats.WS, s: stats.S, ap: stats.AP, d: stats.D });
+        melee.push({ id: w.id, name: w.name, a: stats.A, ws: stats.WS, s: stats.S, ap: stats.AP, d: stats.D, keywords });
       } else {
-        ranged.push({ id: w.id, name: w.name, range: fmtInches(prof.range), a: stats.A, bs: stats.BS, s: stats.S, ap: stats.AP, d: stats.D });
+        ranged.push({ id: w.id, name: w.name, range: fmtInches(prof.range), a: stats.A, bs: stats.BS, s: stats.S, ap: stats.AP, d: stats.D, keywords });
       }
-    }
+    });
   }
   const profiles = [];
-  if (ranged.length) profiles.push({ title: 'RANGED WEAPONS', headers: ['RANGE', 'A', 'BS', 'S', 'AP', 'D'], rows: ranged });
-  if (melee.length) profiles.push({ title: 'MELEE WEAPONS', headers: ['A', 'WS', 'S', 'AP', 'D'], rows: melee });
+  if (ranged.length) profiles.push({ title: 'RANGED WEAPONS', headers: ['RANGE', 'A', 'BS', 'S', 'AP', 'D', 'KEYWORDS'], rows: ranged });
+  if (melee.length) profiles.push({ title: 'MELEE WEAPONS', headers: ['A', 'WS', 'S', 'AP', 'D', 'KEYWORDS'], rows: melee });
   return profiles;
 }
 

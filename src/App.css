@@ -1374,6 +1374,10 @@ body {
   .ps-weapon-name {
     max-width: 45%;
   }
+
+  .ps-weapon-kw {
+    font-size: 8px;
+  }
 }
 
 /* -- Mobile -- */
@@ -1959,6 +1963,11 @@ body {
 
 .ds-weapon-name {
   max-width: 45%;
+}
+
+.ds-weapon-kw {
+  font-size: 0.72rem;
+  color: var(--parchment-dim);
 }
 
 .ds-keys {
