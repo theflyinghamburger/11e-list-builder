@@ -1,22 +1,35 @@
+// Self-check for the 40kdc-native cost maths (src/utils/costs.js).
+// Run: node scripts/test-costs.js
 import assert from 'node:assert';
-import { getUnitPoints } from '../src/utils/costs.js';
+import { load, getData } from '../src/data/index.js';
+import { getUnitPoints, getEnhancementPoints } from '../src/utils/costs.js';
 
-const primary = [{ count: 5, cost: 115 }];
-const secondary = [{ count: 5, cost: 130 }];
-const mk = (split) => ({
-  name: 'T',
-  modelOptions: primary,
-  tiered: { split, primary, secondary },
-  wargearOptions: [{ name: 'Blade', costPerModel: 2 }],
-});
+await load();
 
-assert.equal(getUnitPoints(mk(2), 5, 1, {}), 115);  // split 2: 1st primary
-assert.equal(getUnitPoints(mk(2), 5, 2, {}), 115);  // split 2: 2nd primary
-assert.equal(getUnitPoints(mk(2), 5, 3, {}), 130);  // split 2: 3rd secondary
-assert.equal(getUnitPoints(mk(1), 5, 2, {}), 130);  // split 1: 2nd already secondary
-assert.equal(getUnitPoints(mk(3), 5, 3, {}), 115);  // split 3: 3rd still primary
-assert.equal(getUnitPoints(mk(2), 5, 2, { Blade: 3 }), 121); // 115 + 2*3 wargear
-assert.equal(getUnitPoints({ name: 'L', modelOptions: primary, tiered: { primary, secondary } }, 5, 2, {}), 115); // legacy: no split -> 2
-assert.equal(getUnitPoints({ name: 'F', modelOptions: [{ count: 3, cost: 45 }] }, 3, 1, {}), 45); // flat pricing untouched
+// world-eaters Forgefiend: ordinal bands 1-2 @140, 3+ @155 (1 model)
+assert.equal(getUnitPoints('world-eaters', 'forgefiend', 1, 1, {}), 140);
+assert.equal(getUnitPoints('world-eaters', 'forgefiend', 1, 2, {}), 140);
+assert.equal(getUnitPoints('world-eaters', 'forgefiend', 1, 3, {}), 155);
+// wargear surcharge is per copy: ectoplasma-cannon +5
+assert.equal(getUnitPoints('world-eaters', 'forgefiend', 1, 1, { 'ectoplasma-cannon': 1 }), 145);
+assert.equal(getUnitPoints('world-eaters', 'forgefiend', 1, 1, { 'ectoplasma-cannon': 2 }), 150);
+// unknown unit -> 0 (surfaced as a gap, not guessed)
+assert.equal(getUnitPoints('world-eaters', 'not-a-unit', 1, 1, {}), 0);
+// legacy faction keys resolve: adeptus-astartes Intercessor Squad
+assert.equal(getUnitPoints('space-marines', 'intercessor-squad', 10, 1, {}), 170);
+assert.equal(getUnitPoints('space-marines', 'intercessor-squad', 5, 1, {}), 85);
+
+// Enhancement totals resolve by id against faction data.
+const we = getData('world-eaters');
+const bw = we.detachments.find((d) => d.name === 'Berzerker Warband');
+assert.ok(bw, 'Berzerker Warband present');
+const first2 = bw.enhancements.slice(0, 2);
+const expected = first2.reduce((s, e) => s + e.pts, 0);
+assert.equal(
+  getEnhancementPoints(we, [{ detachmentId: bw.id, enhancementIds: first2.map((e) => e.id) }]),
+  expected,
+);
+// unknown detachment contributes 0
+assert.equal(getEnhancementPoints(we, [{ detachmentId: 'nope', enhancementIds: ['x'] }]), 0);
 
 console.log('costs: all checks passed');

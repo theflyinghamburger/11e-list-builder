@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getDatasheets } from '../data';
-import { getUnitPoints } from '../utils/costs';
+import { getUnitPoints, getEnhancementPoints } from '../utils/costs';
 
 const factionName = (key) => key.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
@@ -47,19 +47,13 @@ function ordinal(n) {
 }
 
 function unitPts(data, army, u) {
-  const unitData = data.units.find((d) => d.name === u.unitName);
-  if (!unitData) return 0;
-  const ordinalN = army.units.filter((x) => x.unitName === u.unitName).indexOf(u) + 1;
-  return getUnitPoints(unitData, u.modelCount, ordinalN, u.wargear);
+  const ordinalN = army.units.filter((x) => x.unitId === u.unitId).indexOf(u) + 1;
+  return getUnitPoints(army.faction, u.unitId, u.modelCount, ordinalN, u.wargear);
 }
 
 function Summary({ data, army, factionKey }) {
   const unitPtsTotal = army.units.reduce((s, u) => s + unitPts(data, army, u), 0);
-  const detPts = (army.detachments || []).reduce((sum, det) => {
-    const detData = data.detachments.find((d) => d.name === det.name);
-    if (!detData) return sum;
-    return sum + detData.enhancements.filter((e) => det.enhancements?.includes(e.name)).reduce((s, e) => s + e.pts, 0);
-  }, 0);
+  const detPts = getEnhancementPoints(data, army.detachments);
 
   return (
     <div className="ps-summary">
@@ -82,15 +76,16 @@ function Summary({ data, army, factionKey }) {
             </thead>
             <tbody>
               {army.detachments.map((det) => {
-                const detData = data.detachments.find((d) => d.name === det.name);
+                const detData = data.detachments.find((d) => d.id === det.detachmentId);
                 if (!detData) return null;
-                const enh = (det.enhancements || []).map((e) => {
-                  const pts = detData.enhancements.find((x) => x.name === e)?.pts;
-                  return pts != null ? `${e} (+${pts})` : e;
+                const enh = (det.enhancementIds || []).map((id) => {
+                  const enhData = detData.enhancements.find((x) => x.id === id);
+                  const name = enhData?.name ?? id;
+                  return enhData?.pts != null ? `${name} (+${enhData.pts})` : name;
                 });
                 return (
-                  <tr key={det.name}>
-                    <td>{det.name}</td>
+                  <tr key={det.detachmentId}>
+                    <td>{detData.name}</td>
                     <td>{detData.dpCost}</td>
                     <td>{enh.join('; ')}</td>
                   </tr>
@@ -112,10 +107,11 @@ function Summary({ data, army, factionKey }) {
         </thead>
         <tbody>
           {army.units.map((u) => {
-            const unitData = data.units.find((d) => d.name === u.unitName);
-            const ordinalN = army.units.filter((x) => x.unitName === u.unitName).indexOf(u) + 1;
+            const unitData = data.units.find((d) => d.unitId === u.unitId);
+            const ordinalN = army.units.filter((x) => x.unitId === u.unitId).indexOf(u) + 1;
             const split = unitData?.tiered?.split ?? 2;
             const tierLabel = unitData?.tiered && ordinalN > split ? ` (${split + 1}${ordinal(split + 1)}+)` : '';
+            const wgName = (id) => unitData?.wargearOptions?.find((w) => w.itemId === id)?.name ?? id;
             return (
               <tr key={u.id}>
                 <td>
@@ -124,8 +120,8 @@ function Summary({ data, army, factionKey }) {
                   {u.wargear &&
                     Object.entries(u.wargear)
                       .filter(([, c]) => c > 0)
-                      .map(([name, c]) => (
-                        <div key={name} className="ps-wargear">{name} x{c}</div>
+                      .map(([id, c]) => (
+                        <div key={id} className="ps-wargear">{wgName(id)} x{c}</div>
                       ))}
                 </td>
                 <td>{u.modelCount}</td>
@@ -151,27 +147,27 @@ function Summary({ data, army, factionKey }) {
   );
 }
 
-function DetachmentRules({ data, det, detBlock }) {
-  const detData = data.detachments.find((d) => d.name === det.name);
+function DetachmentRules({ data, det, detData, detBlock }) {
   return (
     <div className="ps-det">
       <h3 className="ps-det-head">
-        {det.name} <span className="ps-dim">({detData.dpCost} DP)</span>
+        {detData.name} <span className="ps-dim">({detData.dpCost} DP)</span>
       </h3>
       {!detBlock && <span className="ps-dim">No rules data for this detachment.</span>}
       {detBlock && (
         <>
           <RuleBlocks rules={detBlock.rules} />
           <ErrataList errata={detBlock.errata} />
-          {(det.enhancements || []).length > 0 && (
+          {(det.enhancementIds || []).length > 0 && (
             <div className="ps-sub">
               <h4 className="ps-subh">Enhancements</h4>
-              {det.enhancements.map((name) => {
+              {det.enhancementIds.map((id) => {
+                const enhData = detData.enhancements.find((x) => x.id === id);
+                const name = enhData?.name ?? id;
                 const enh = findEnh(detBlock, name);
-                const pts = detData.enhancements.find((x) => x.name === name)?.pts;
                 return (
-                  <div key={name} className="ps-enh">
-                    <div className="ps-rule-name">{name}{pts != null ? ` (+${pts} pts)` : ''}</div>
+                  <div key={id} className="ps-enh">
+                    <div className="ps-rule-name">{name}{enhData?.pts != null ? ` (+${enhData.pts} pts)` : ''}</div>
                     {enh?.text && <div className="ps-pre">{enh.text}</div>}
                   </div>
                 );
@@ -212,9 +208,9 @@ function RulesPage({ data, army, rules }) {
       <h2 className="ps-h">Army Rules</h2>
       <RuleBlocks rules={rules.armyRules} />
       {(army.detachments || []).map((det) => {
-        const detData = data.detachments.find((d) => d.name === det.name);
+        const detData = data.detachments.find((d) => d.id === det.detachmentId);
         if (!detData) return null;
-        return <DetachmentRules key={det.name} data={data} det={det} detBlock={findDetBlock(rules, det.name)} />;
+        return <DetachmentRules key={det.detachmentId} data={data} det={det} detData={detData} detBlock={findDetBlock(rules, detData.name)} />;
       })}
     </div>
   );

@@ -1,19 +1,19 @@
 import assert from 'node:assert';
 import { readFileSync, existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { unzipSync } from 'fflate';
 import {
   armyToRos, armyToRozs, rosToArmy, armyDataToArmy,
   factionKeyFromName, factionDisplayName, PROXY,
 } from '../src/utils/yellowscribe.js';
-import { getUnitPoints } from '../src/utils/costs.js';
+import { load } from '../src/data/index.js';
+import { getUnitPoints, getEnhancementPoints } from '../src/utils/costs.js';
+import { getData, migrateLegacyArmy } from '../src/data/40kdc.js';
+
+await load(); // costs.js prices through the lazy facade
 
 const SYSTEM_11E = 'sys-352e-adc2-7639-d610';
 
-// ponytail: node can't import the 29-JSON data/index.js, so load the one file we need and fake the lookup
-const admech = JSON.parse(readFileSync(fileURLToPath(new URL('../src/data/adeptus-mechanicus.json', import.meta.url)), 'utf8'));
-const getData = (key) => (key === 'adeptus-mechanicus' ? admech : undefined);
-
+// Legacy (name-keyed) army fixture — the shape rosToArmy produces.
 const army = {
   name: 'Test Army',
   faction: 'adeptus-mechanicus',
@@ -37,12 +37,12 @@ assert.ok(xml.includes('<selection type="upgrade" name="Detachment" number="1">'
 assert.ok(xml.includes('<selection type="upgrade" name="COHORT ACQUISITUS" number="1" group="Detachments"/>'), 'detachment child');
 assert.ok(xml.includes('Squad Leader &amp; Sons'), 'XML escaping');
 
-// 2. Round-trip: army -> ros -> army
+// 2. Round-trip: army -> ros -> army (names resolve to canonical 40kdc names)
 const back = rosToArmy(xml, getData);
 assert.equal(back.name, 'Test Army');
 assert.equal(back.faction, 'adeptus-mechanicus');
 assert.equal(back.pointLimit, 2000);
-assert.deepEqual(back.detachments, [{ name: 'COHORT ACQUISITUS', enhancements: [] }], 'detachment survives export->import');
+assert.deepEqual(back.detachments, [{ name: 'Cohort Acquisitus', enhancements: [] }], 'detachment survives export->import, canonical name');
 assert.equal(back.units.length, 2);
 assert.equal(back.units[0].unitName, 'Ironstrider Ballistarii');
 assert.equal(back.units[0].modelCount, 3);
@@ -56,7 +56,18 @@ const army2 = { ...army, detachments: [{ name: 'ERADICATION COHORT', enhancement
 const xml2 = armyToRos(army2);
 assert.ok(xml2.includes('<selection type="upgrade" name="Omnissiah’s Fury" number="1" group="Enhancements::ERADICATION COHORT Enhancements"/>'), 'enhancement upgrade on export');
 const back2 = rosToArmy(xml2, getData);
-assert.deepEqual(back2.detachments, [{ name: 'ERADICATION COHORT', enhancements: ['Omnissiah’s Fury'] }], 'enhancements survive round-trip');
+assert.deepEqual(back2.detachments, [{ name: 'Eradication Cohort', enhancements: ['Omnissiah’s Fury'] }], 'enhancements survive round-trip');
+
+// 2c. v2 (id-keyed) army exports with display names resolved
+const v2Army = migrateLegacyArmy({
+  ...army,
+  detachments: [{ name: 'ERADICATION COHORT', enhancements: ['Omnissiah’s Fury'] }],
+  units: [{ id: 'a1', unitName: 'Skorpius Disintegrator', modelCount: 1, wargear: { 'Ferrumite cannon': 2 } }],
+});
+const xmlV2 = armyToRos(v2Army, getData);
+assert.ok(xmlV2.includes('name="Eradication Cohort"'), 'v2 detachment id resolved to name');
+assert.ok(xmlV2.includes('name="Ferrumite cannon"'), 'v2 wargear item id resolved to name');
+assert.ok(xmlV2.includes('name="Omnissiah’s Fury"'), 'v2 enhancement id resolved to name');
 
 // 3. .rosz zip round-trip
 const bytes = armyToRozs(army);
@@ -121,11 +132,17 @@ assert.equal(fallback.faction, 'necrons');
 // 9. PROXY starts empty (code buttons hidden)
 assert.equal(PROXY, '');
 
-// 10. Wargear name normalization in cost calc (NR "Ferrumite cannon" -> data "Ferrumite Cannon")
-const skorpius = admech.units.find((u) => u.name === 'Skorpius Disintegrator');
-assert.equal(getUnitPoints(skorpius, 1, 1, { 'Ferrumite cannon': 1 }), 170, 'case-drifted wargear priced');
-assert.equal(getUnitPoints(skorpius, 1, 1, { 'Ferrumite cannon': 3 }), 190, 'count still multiplies');
-assert.ok(!admech.units.find((u) => u.name === 'Skitarii Rangers').wargearOptions, 'rangers have no wargear option');
+// 10. Migration maps case-drifted NR wargear names to item ids; package pricing applies surcharges.
+const mSku = migrateLegacyArmy({
+  faction: 'adeptus-mechanicus',
+  units: [{ id: 'x', unitName: 'Skorpius Disintegrator', modelCount: 1, wargear: { 'Ferrumite cannon': 1 } }],
+  detachments: [],
+});
+assert.deepEqual(mSku.migrationWarnings, [], 'case-drifted wargear resolves cleanly');
+assert.equal(mSku.units[0].wargear['ferrumite-cannon'], 1, 'wargear mapped to item id');
+assert.equal(getUnitPoints('adeptus-mechanicus', mSku.units[0].unitId, 1, 1, mSku.units[0].wargear), 170, '160 base + 10 surcharge');
+assert.equal(getUnitPoints('adeptus-mechanicus', mSku.units[0].unitId, 1, 1, { 'ferrumite-cannon': 3 }), 190, 'count still multiplies');
+assert.equal(getData('adeptus-mechanicus').units.find((u) => u.name === 'Skitarii Rangers').wargearOptions.length, 0, 'rangers have no priced wargear');
 
 // 11. Real New Recruit export shape: force-level characters, detachment, enhancements, groups
 const nrXml = `<roster gameSystemId="${SYSTEM_11E}"><forces><force name="NR Test"><selections>` +
@@ -162,28 +179,29 @@ assert.equal(nr.faction, 'adeptus-mechanicus', 'default faction (no category in 
 assert.equal(nr.pointLimit, 2000, 'pointLimit from Battle Size');
 const nrNames = nr.units.map((u) => u.unitName);
 assert.deepEqual(nrNames, ['Belisarius Cawl', 'Skitarii Marshal', 'Tech-Priest Manipulus', 'Skitarii Rangers', 'Skorpius Disintegrator'], 'force-level models become units, in order');
-assert.deepEqual(nr.detachments, [{ name: 'ERADICATION COHORT', enhancements: ['Omnissiah’s Fury', 'Belicosa-class Capacitor Vanes'] }], 'detachment + enhancements resolve to data names');
+assert.deepEqual(nr.detachments, [{ name: 'Eradication Cohort', enhancements: ['Omnissiah’s Fury', 'Belicosa-class Capacitor Vanes'] }], 'detachment + enhancements resolve to data names');
 // wargear: only Wargear-grouped upgrades; weapon options and config upgrades excluded
 assert.deepEqual(nr.units[0].wargear, { 'Mechadendrite hive': 1 });
 assert.deepEqual(nr.units[1].wargear, { 'Control stave': 1 });
 assert.deepEqual(nr.units[2].wargear, {});
 assert.deepEqual(nr.units[3].wargear, {}, 'ungrouped + Ranged weapon upgrades not wargear');
 assert.deepEqual(nr.units[4].wargear, { 'Armoured hull': 1, 'Cognis heavy stubber': 3, 'Disruptor missile launcher': 1, 'Ferrumite cannon': 1 });
-// app-side total: units + normed wargear + enhancements = 220+35+60+85+(160+10)+35 = 605
-const armyTotal = (a, data) => {
+// App-side total under 40kdc pricing: migrate the imported army, then price
+// units + wargear + enhancements. 220+35+60+85+(160+10) + 35 enhancements = 605.
+const armyTotal = (a) => {
+  const v2 = migrateLegacyArmy(a);
   const ord = {};
   let t = 0;
-  for (const u of a.units) {
-    const ud = data.units.find((d) => d.name === u.unitName);
-    ord[u.unitName] = (ord[u.unitName] || 0) + 1;
-    if (ud) t += getUnitPoints(ud, u.modelCount, ord[u.unitName], u.wargear);
+  for (const u of v2.units) {
+    ord[u.unitId] = (ord[u.unitId] || 0) + 1;
+    t += getUnitPoints('adeptus-mechanicus', u.unitId, u.modelCount, ord[u.unitId], u.wargear);
   }
-  const enh = (a.detachments || []).reduce((s, d) => s + (d.enhancements || []).reduce((s2, n) => s2 + (data.detachments.find((x) => x.name === d.name)?.enhancements.find((e) => e.name === n)?.pts || 0), 0), 0);
-  return t + enh;
+  return t + getEnhancementPoints(getData('adeptus-mechanicus'), v2.detachments);
 };
-assert.equal(armyTotal(nr, admech), 605, 'fixture: app total (units + normed wargear + enhancements)');
+assert.equal(armyTotal(nr), 605, 'fixture: 40kdc-priced total (units + wargear + enhancements)');
 
-// 12. Live NR file (skipped when absent): the original regression input, NR total was 1995 pts
+// 12. Live NR file (skipped when absent): structural checks; totals are
+// 40kdc-priced and may differ from New Recruit's own total.
 const live = '/mnt/g/DownloadEdge/Remove That Direction 2k.rosz';
 if (existsSync(live)) {
   const entry = Object.values(unzipSync(readFileSync(live)))[0];
@@ -193,11 +211,11 @@ if (existsSync(live)) {
   for (const n of ['Belisarius Cawl', 'Skitarii Marshal', 'Tech-Priest Manipulus', 'Skorpius Disintegrator']) assert.ok(names.includes(n), `live: ${n}`);
   assert.equal(names.filter((n) => n === 'Skorpius Disintegrator').length, 3);
   assert.equal(a.pointLimit, 2000, 'live: pointLimit');
-  assert.deepEqual(a.detachments, [{ name: 'ERADICATION COHORT', enhancements: ['Omnissiah’s Fury', 'Belicosa-class Capacitor Vanes'] }], 'live: detachment + enhancements');
+  assert.deepEqual(a.detachments, [{ name: 'Eradication Cohort', enhancements: ['Omnissiah’s Fury', 'Belicosa-class Capacitor Vanes'] }], 'live: detachment + enhancements');
   assert.ok(!a.units.some((u) => Object.keys(u.wargear).some((w) => /close combat|combat weapon/i.test(w))), 'live: weapon options not wargear');
-  // ponytail: 1990 = NR's 1995 minus MFM's reprice (Tech-Priest Dominus 65→60); update with the data
-  assert.equal(armyTotal(a, admech), 1990, 'live: matches NR total');
-  console.log('live .rosz check passed (1990/2000 pts, 16 units, 1 detachment)');
+  const t = armyTotal(a);
+  assert.ok(t > 0, 'live: priced total');
+  console.log(`live .rosz check passed (16 units, 1 detachment, ${t} pts under 40kdc pricing)`);
 } else {
   console.log('live .rosz check skipped (file absent)');
 }

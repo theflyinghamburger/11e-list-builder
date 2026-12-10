@@ -1,34 +1,59 @@
-import { getDpBudget } from '../utils/dpBudget';
+import { loadedModule } from '../data/index.js';
+import { getDpBudget } from './dpBudget.js';
 
-function getTargets(unitData) {
-  return [...(unitData.leaderOf || []), ...(unitData.supportFor || [])];
-}
+// NOTE: 11e leader attachments are optional (a leader may be taken without a
+// bodyguard, and bodyguard squads need no leader). The package's checkRoster
+// does not enforce attachment presence, and neither does this validator — the
+// pre-migration MFM-driven add-time gating was a data-entry artifact that
+// blocked legal armies (e.g. Intercessor Squad). Attachment data still feeds
+// the datasheet "Led by / Supported by" display via the adapter.
 
-export function canAddUnit(unitName, currentUnits, data) {
-  const unitData = data.units.find((u) => u.name === unitName);
-  if (!unitData) return { ok: true };
+// Battle sizes the package knows; 3000 has no package battle size, so the
+// local DP check below covers it.
+const BATTLE_SIZE_FOR = { 1000: 'incursion', 2000: 'strike-force' };
 
-  const targets = getTargets(unitData);
-  if (targets.length === 0) return { ok: true };
-
-  const hasTarget = currentUnits.some((u) => targets.includes(u.unitName));
-
-  if (!hasTarget) {
+// Minimal canonical roster for checkRoster — the checker recomputes points
+// from the dataset, so only refs, counts and dispositions are needed.
+// Wargear entries whose ids don't resolve in faction data are left out (they
+// price 0 anyway); unresolved units/detachments carry ref.id null.
+function buildRoster(army, data) {
+  const units = (army.units || []).map((u) => {
+    const unitData = data.units.find((x) => x.unitId === u.unitId);
+    const knownIds = new Set((unitData?.wargearOptions || []).map((w) => w.itemId));
     return {
-      ok: false,
-      reason: `Requires one of: ${targets.join(', ')}`,
-      type: unitData.leaderOf ? 'leader' : 'support',
+      ref: { id: u.unitId ?? null, raw_name: u.unitName, resolved: !!u.unitId, candidates: [] },
+      model_count: u.modelCount,
+      is_warlord: false,
+      enhancement: null,
+      leader_attachment: null,
+      wargear: Object.entries(u.wargear || {})
+        .filter(([id, count]) => count > 0 && knownIds.has(id))
+        .map(([id, count]) => ({ ref: { id, raw_name: id, resolved: true, candidates: [] }, count })),
     };
-  }
-
-  return { ok: true };
+  });
+  const detachments = (army.detachments || []).map((d) => {
+    const detData = data.detachments.find((x) => x.id === d.detachmentId);
+    return {
+      ref: { id: d.detachmentId ?? null, raw_name: d.name, resolved: !!d.detachmentId, candidates: [] },
+      dp_cost: detData?.dpCost ?? 0,
+    };
+  });
+  return {
+    faction_id: data.id,
+    battle_size: BATTLE_SIZE_FOR[army.pointLimit] ?? null,
+    force_disposition: null,
+    detachments,
+    units,
+  };
 }
 
 export function validateArmy(army, data) {
   const issues = [];
 
+  // Local DP budget — covers every point limit, including 3000 (the package
+  // battle-size table only knows 1000/2000).
   const dpSpent = (army.detachments || []).reduce((s, d) => {
-    const det = data.detachments.find((x) => x.name === d.name);
+    const det = data.detachments.find((x) => x.id === d.detachmentId || x.name === d.name);
     return s + (det?.dpCost || 0);
   }, 0);
   const dpBudget = getDpBudget(army.pointLimit);
@@ -36,25 +61,35 @@ export function validateArmy(army, data) {
     issues.push({ unitId: 'dp-budget', unitName: 'Detachments', type: 'dp', reason: `DP budget exceeded: ${dpSpent}/${dpBudget}` });
   }
 
-  for (const unit of army.units) {
-    const unitData = data.units.find((u) => u.name === unit.unitName);
-    if (!unitData) continue;
-
-    const targets = getTargets(unitData);
-    if (targets.length === 0) continue;
-
-    const hasTarget = army.units.some(
-      (u) => u.id !== unit.id && targets.includes(u.unitName)
-    );
-
-    if (!hasTarget) {
-      issues.push({
-        unitId: unit.id,
-        unitName: unit.unitName,
-        type: unitData.leaderOf ? 'leader' : 'support',
-        reason: `No valid target in army. Requires: ${targets.join(', ')}`,
-      });
-    }
+  // Package army legality: rule of three, warlord, detachment restrictions,
+  // unit minimums, force disposition.
+  // Filters: 'no-warlord' is a real upstream rule but the app has no warlord
+  // tracking (follow-up: warlord UI); 'detachment-points-over' duplicates the
+  // local DP check above when both fire.
+  const mod = loadedModule();
+  if (mod) {
+    try {
+      const legality = mod.checkRoster(buildRoster(army, data), mod.dataset);
+      const dpIssue = issues.some((i) => i.type === 'dp');
+      for (const v of legality.army || []) {
+        if (v.severity !== 'error') continue;
+        if (v.code === 'no-warlord') continue;
+        if (v.code === 'detachment-points-over' && dpIssue) continue;
+        issues.push({ unitId: 'roster', unitName: 'Army construction', type: v.code, reason: v.message });
+      }
+      for (const u of legality.units || []) {
+        for (const v of u.violations || []) {
+          if (v.severity !== 'error') continue;
+          const target = army.units[u.unitIndex];
+          issues.push({
+            unitId: target?.id ?? 'roster',
+            unitName: target?.unitName ?? 'Army construction',
+            type: v.code,
+            reason: v.message,
+          });
+        }
+      }
+    } catch { /* dataset gap — local checks still apply */ }
   }
 
   return issues;

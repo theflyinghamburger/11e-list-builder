@@ -1,22 +1,30 @@
+import { loadedModule } from '../data/index.js';
+
 // ponytail: case/punctuation-insensitive name match (NR writes "Ferrumite cannon", data has "Ferrumite Cannon")
 export const normName = (s) => String(s).toUpperCase().replace(/[’'.,\-\s]+/g, '');
 
-// ponytail: shared tiered+wargear cost logic — ArmyList and UnitList both need it
-export function getUnitPoints(unitData, modelCount, instanceOrdinal, wargear) {
-  let cost = unitData.modelOptions.find((o) => o.count === modelCount)?.cost || 0;
+// Point cost for a v2 army entry, priced by the package's canonical tier maths
+// (ordinal bands via unit_count_min/max + per-copy wargear surcharges).
+// factionKey: army faction (legacy keys resolve); unitId: 40kdc unit id;
+// ordinal: 1-based army copy number; wargear: {itemId: copies}.
+export function getUnitPoints(factionKey, unitId, modelCount, ordinal, wargear) {
+  const mod = loadedModule();
+  if (!mod) return 0;
+  const view = mod.getUnitView(factionKey, unitId);
+  if (!view) return 0;
+  return mod.unitPoints(view, modelCount, ordinal, new Map(Object.entries(wargear || {})));
+}
 
-  if (unitData.tiered) {
-    const split = unitData.tiered.split ?? 2; // ponytail: no split = legacy scrape (IA), behaves as 1st-2nd/3rd+
-    const tierOptions = instanceOrdinal <= split ? unitData.tiered.primary : unitData.tiered.secondary;
-    cost = tierOptions.find((o) => o.count === modelCount)?.cost || cost;
-  }
-
-  if (wargear) {
-    for (const [name, count] of Object.entries(wargear)) {
-      const wg = unitData.wargearOptions?.find((w) => normName(w.name) === normName(name));
-      if (wg) cost += wg.costPerModel * count;
+// Enhancement point total for the selected detachments; ids resolve against
+// the faction data shape (getData).
+export function getEnhancementPoints(factionData, detachments) {
+  let total = 0;
+  for (const d of detachments || []) {
+    const detData = factionData?.detachments?.find((x) => x.id === d.detachmentId);
+    if (!detData) continue;
+    for (const id of d.enhancementIds || []) {
+      total += detData.enhancements?.find((e) => e.id === id)?.pts || 0;
     }
   }
-
-  return cost;
+  return total;
 }
