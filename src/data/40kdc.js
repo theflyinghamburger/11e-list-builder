@@ -492,6 +492,165 @@ export function loadoutChanges(factionKey, unitId, modelCount, wargear = {}) {
     .map((c) => ({ ...c, name: getItemName(factionKey, c.id, unitId) }));
 }
 
+// --- loadout form (MFM slots) --------------------------------------------------
+//
+// The MFM loadout rules are laid out the way GW's own app builds its form:
+// each model row has slots, and every model on the row makes `picks` choices
+// per slot (a choice is a bundle of items, per model). A slot whose choices
+// include one inside the model's stock is a swap — that stock choice is the
+// default; otherwise it is an add-on whose default is "take nothing". The
+// editor stores picks as { slotKey: { choiceKey: models } } and the unit's
+// counts are the base loadout minus each taken default plus each choice.
+// Limits / uniform sets / alternate slots aren't modelled in the form;
+// loadout.check() is authoritative and reports them.
+
+const itemsKey = (items) => items.map((i) => `${i.id}:${i.count}`).sort().join(',');
+
+function loadoutRules(factionKey, unitId) {
+  const raw = rawOf(getUnitView(factionKey, unitId));
+  return raw ? dataset.compositionByUnit.get(`${raw.faction_id}::${raw.id}`)?.loadout ?? null : null;
+}
+
+// Items one model of `model` starts with (template, else stock row per model).
+function modelStock(rules, model) {
+  const t = rules.templates?.find((x) => x.model === model);
+  if (t) return new Map(t.items.map((i) => [i.id, i.count]));
+  const row = rules.stock.find((s) => s.model === model) ?? (model == null ? rules.stock.find((s) => !s.model) : null);
+  const per = new Map();
+  for (const i of row?.items ?? []) per.set(i.id, i.count / Math.max(1, row.models || 1));
+  return per;
+}
+
+const within = (items, stock) => items.every((i) => (stock.get(i.id) ?? 0) >= i.count);
+
+// The editable form for a unit at a model count, or null when the unit has no
+// MFM loadout / no base at that size (callers fall back to item steppers).
+//   rows: [{ model, models, slots: [{ key, picks, defaultKey, choices: [{ key, items, label }] }] }]
+//   base: Map of the out-of-the-box counts.
+export function getLoadoutForm(factionKey, unitId, modelCount) {
+  const rules = loadoutRules(factionKey, unitId);
+  const loadout = getLoadoutView(factionKey, unitId);
+  const base = loadout?.base(modelCount);
+  if (!rules || !base?.size) return null;
+  const fid = getUnitView(factionKey, unitId)?.faction?.id;
+  const name = (id) => itemName(id, fid);
+  const label = (items) => (items.length
+    ? items.map((i) => `${i.count > 1 ? `${i.count}× ` : ''}${name(i.id)}`).join(' + ')
+    : 'None');
+
+  // Models per row at this size: from the base assignment, or the single row.
+  const models = new Map();
+  for (const g of loadout.groups(modelCount, base) ?? []) {
+    if (g.model_name) models.set(g.model_name, (models.get(g.model_name) ?? 0) + g.count);
+  }
+  if (!models.size) models.set(rules.stock[0]?.model ?? null, modelCount);
+
+  const rows = new Map();
+  rules.slots.forEach((slot, i) => {
+    const model = slot.model ?? null;
+    const rowModels = model == null ? 1 : models.get(model) ?? 0;
+    if (!rowModels) return;
+    const stock = modelStock(rules, model);
+    const choices = slot.choices.map((items) => ({ key: itemsKey(items), items, label: label(items) }));
+    // The swap default: the largest choice the model already carries.
+    const def = choices.filter((c) => c.items.length && within(c.items, stock))
+      .sort((a, b) => b.items.length - a.items.length)[0];
+    const options = def ? choices : [{ key: '', items: [], label: 'None' }, ...choices.filter((c) => c.items.length)];
+    if (options.length < 2) return; // fixed gear, nothing to pick
+    const rowKey = model ?? '';
+    if (!rows.has(rowKey)) rows.set(rowKey, { model, models: rowModels, slots: [] });
+    rows.get(rowKey).slots.push({
+      key: String(i),
+      picks: slot.picks,
+      defaultKey: def?.key ?? '',
+      choices: options,
+    });
+  });
+  return { base, rows: [...rows.values()] };
+}
+
+// Counts for a set of picks: base, then per slot each non-default choice taken
+// by k models replaces k copies of the default choice. Picks for slots or
+// choices the form doesn't have (dataset changed) are ignored; model counts
+// are clamped to the row's capacity.
+export function loadoutFromPicks(form, picks = {}) {
+  const counts = new Map(form.base);
+  const add = (items, times) => {
+    for (const i of items) counts.set(i.id, (counts.get(i.id) ?? 0) + i.count * times);
+  };
+  for (const row of form.rows) {
+    for (const slot of row.slots) {
+      const def = slot.choices.find((c) => c.key === slot.defaultKey);
+      let room = row.models * slot.picks;
+      for (const [key, k] of Object.entries(picks[slot.key] ?? {})) {
+        const choice = slot.choices.find((c) => c.key === key);
+        if (!choice || key === slot.defaultKey || !(k > 0)) continue;
+        const take = Math.min(k, room);
+        room -= take;
+        add(choice.items, take);
+        if (def) add(def.items, -take);
+      }
+    }
+  }
+  return Object.fromEntries([...counts].filter(([, c]) => c > 0));
+}
+
+// Picks clamped to a (resized) form: drops unknown slots/choices and trims
+// each slot's takes to its row's capacity, in insertion order.
+export function clampPicks(form, picks = {}) {
+  const out = {};
+  for (const row of form.rows) {
+    for (const slot of row.slots) {
+      let room = row.models * slot.picks;
+      for (const [key, k] of Object.entries(picks[slot.key] ?? {})) {
+        if (key === slot.defaultKey || !slot.choices.some((c) => c.key === key)) continue;
+        const take = Math.min(k, room);
+        if (take > 0) (out[slot.key] ??= {})[key] = take;
+        room -= take;
+      }
+    }
+  }
+  return out;
+}
+
+// Picks that reproduce `wargear` exactly (imports and pre-editor saves carry
+// counts only), or null when the counts can't be expressed in the form's
+// slots. Greedy per slot over what the counts add beyond base.
+export function inferPicks(form, wargear = {}) {
+  const diff = new Map(Object.entries(wargear));
+  for (const [id, c] of form.base) diff.set(id, (diff.get(id) ?? 0) - c);
+  const picks = {};
+  for (const row of form.rows) {
+    for (const slot of row.slots) {
+      const def = slot.choices.find((c) => c.key === slot.defaultKey);
+      let room = row.models * slot.picks;
+      // Each choice as a change over the default; bigger swaps first so a
+      // two-item bundle isn't shadowed by a one-item choice it contains.
+      const deltas = slot.choices
+        .filter((c) => c.key !== slot.defaultKey)
+        .map((choice) => {
+          const delta = new Map();
+          for (const i of choice.items) delta.set(i.id, (delta.get(i.id) ?? 0) + i.count);
+          for (const i of def?.items ?? []) delta.set(i.id, (delta.get(i.id) ?? 0) - i.count);
+          return { choice, delta, gains: [...delta].filter(([, d]) => d > 0) };
+        })
+        .sort((a, b) => b.gains.length - a.gains.length);
+      for (const { choice, delta, gains } of deltas) {
+        if (room <= 0) break;
+        if (!gains.length) continue;
+        let k = Math.min(room, ...gains.map(([id, d]) => Math.floor(Math.max(0, diff.get(id) ?? 0) / d)));
+        // a swap's losses must be present in the remaining difference too
+        for (const [id, d] of delta) if (d < 0) k = Math.min(k, Math.floor(Math.max(0, -(diff.get(id) ?? 0)) / -d));
+        if (k <= 0) continue;
+        for (const [id, d] of delta) diff.set(id, (diff.get(id) ?? 0) - d * k);
+        (picks[slot.key] ??= {})[choice.key] = k;
+        room -= k;
+      }
+    }
+  }
+  return [...diff.values()].every((d) => d === 0) ? picks : null;
+}
+
 // v2 → v3: complete every unit's wargear into its full loadout.
 export function migrateArmyLoadouts(army) {
   if (!army) return army;

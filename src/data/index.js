@@ -65,3 +65,20 @@ export function loadoutChanges(key, unitId, modelCount, wargear) {
 export function getItemName(key, itemId, unitId) {
   return mod ? mod.getItemName(key, itemId, unitId) : itemId;
 }
+
+// Loadout form (MFM slots) for the wargear editor; see 40kdc.js.
+export function getLoadoutForm(key, unitId, modelCount) {
+  return mod ? mod.getLoadoutForm(key, unitId, modelCount) : null;
+}
+
+export function loadoutFromPicks(form, picks) {
+  return mod.loadoutFromPicks(form, picks);
+}
+
+export function clampPicks(form, picks) {
+  return mod.clampPicks(form, picks);
+}
+
+export function inferPicks(form, wargear) {
+  return mod.inferPicks(form, wargear);
+}

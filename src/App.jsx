@@ -10,7 +10,7 @@ import PrintSheet from './components/PrintSheet';
 import './App.css';
 
 function App() {
-  const { state, setPointLimit, setFaction, addDetachment, removeDetachment, updateDetachmentEnhancements, addUnit, removeUnit, setName, loadArmy, migrateIfLegacy } = useArmy();
+  const { state, setPointLimit, setFaction, addDetachment, removeDetachment, updateDetachmentEnhancements, addUnit, updateUnit, removeUnit, setName, loadArmy, migrateIfLegacy } = useArmy();
   const [activeTab, setActiveTab] = useState('army');
   const [dsView, setDsView] = useState(null);
   const [rules, setRules] = useState(null);
@@ -98,7 +98,7 @@ function App() {
           <UnitList data={data} factionKey={state.faction} units={state.units} onAddUnit={addUnit} onShowDatasheet={setDsView} />
         </div>
         <div className={`right-panel ${activeTab === 'army' ? 'tab-active' : ''}`}>
-          <ArmyList data={data} army={state} onRemoveUnit={removeUnit} onLoadArmy={loadArmy} onSetName={setName} onShowDatasheet={setDsView} />
+          <ArmyList data={data} army={state} onRemoveUnit={removeUnit} onUpdateUnit={updateUnit} onLoadArmy={loadArmy} onSetName={setName} onShowDatasheet={setDsView} />
         </div>
       </div>
       {dsView && (

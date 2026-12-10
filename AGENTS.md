@@ -19,7 +19,7 @@ with official values scraped from the Munitorum Field Manual
 | `node scripts/validate-data.js` | Dataset smoke check against the package; fails on unapplied MFM overrides (exit 1 on errors) |
 | `node scripts/test-40kdc.js` | Adapter self-check (faction scoping, leader/support oracle) |
 | `node scripts/test-costs.js` | Tiered pricing self-check (assert-based) |
-| `node scripts/test-loadout.js` | Loadout views + state-v3 full-loadout self-check (assert-based) |
+| `node scripts/test-loadout.js` | Loadout views, state-v3 full loadouts, slot form/picks self-check (assert-based) |
 | `node scripts/test-sections.js` | Unit section grouping self-check (assert-based) |
 | `node scripts/test-yellowscribe.js` | Roster import/export self-check vs real NR fixtures (assert-based) |
 
@@ -48,9 +48,13 @@ No lint, typecheck, or test framework configured.
   (never statically import it in main-bundle code — go through the facade).
 - `src/hooks/useArmy.js` — central state via `useReducer`. Army state v3:
   units/detachments/enhancements referenced by 40kdc ids; `unit.wargear` is
-  the unit's full loadout (whole-unit counts, defaults included). Older
+  the unit's full loadout (whole-unit counts, defaults included) and
+  `unit.wargearPicks` the editor's slot picks (optional). Older
   autosaves/imports migrate on load (`migrateArmy`: v1 → v2 ids → v3
   completed loadouts).
+- `src/components/UnitConfigurator.jsx` — model count + wargear editor
+  (MFM loadout slots via the adapter's `getLoadoutForm`/`loadoutFromPicks`),
+  used by the unit browser's add form and the army list's Edit row.
 - `src/components/` — UI components. `App.jsx` wires layout: setup (top),
   unit list (left), army list (right). Footer carries the required
   40kdc-data credit.

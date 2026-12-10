@@ -797,6 +797,72 @@ body {
   color: var(--gold);
 }
 
+/* Loadout form (UnitConfigurator) */
+.loadout-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.loadout-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.loadout-row-title {
+  font-family: var(--font-header);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: var(--parchment-dim);
+}
+
+.slot-select {
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--bronze);
+  border-radius: 2px;
+  background: var(--bg-input);
+  color: var(--parchment);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.slot-select:hover { border-color: var(--bronze-light); }
+.slot-select:focus { outline: none; border-color: var(--gold-dim); }
+.slot-select option { background: var(--bg-card); color: var(--parchment); }
+
+.slot-steppers {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wargear-label { flex: 1; min-width: 0; }
+
+.slot-default {
+  font-size: 0.75rem;
+  color: var(--parchment-dim);
+}
+
+.loadout-custom {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.config-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.unit-edit-row td {
+  padding: 0;
+  background: var(--bg-card);
+}
+
 .wargear-required {
   opacity: 0.75;
   font-size: 0.72rem;
@@ -1390,12 +1456,14 @@ body {
   /* Small icon buttons keep their look; an invisible pseudo-element widens
      the tappable area to ~44px */
   .info-btn,
+  .edit-btn,
   .ds-close,
   .remove-det-btn {
     position: relative;
   }
 
   .info-btn::after,
+  .edit-btn::after,
   .ds-close::after,
   .remove-det-btn::after {
     content: '';
@@ -1492,6 +1560,7 @@ body {
   }
 
   .army-table tbody td:first-child { grid-area: name; }
+  .army-table tbody tr.unit-edit-row { display: block; padding: 0; }
   .army-table .col-models { grid-area: models; color: var(--parchment-dim); font-size: 0.8rem; }
   .army-table .col-pts { grid-area: pts; white-space: nowrap; color: var(--gold); }
   .army-table tbody .col-remove { grid-area: remove; justify-self: end; }
@@ -1645,8 +1714,9 @@ body {
   }
 }
 
-/* Datasheet info button */
-.info-btn {
+/* Datasheet info / edit buttons */
+.info-btn,
+.edit-btn {
   background: none;
   border: 1px solid var(--bronze);
   color: var(--parchment-dim);
@@ -1667,7 +1737,11 @@ body {
   transition: all 0.15s ease;
 }
 
-.info-btn:hover {
+.edit-btn { padding: 0 0 1px; font-size: 0.75rem; }
+.edit-btn.active { color: var(--parchment-bright); border-color: var(--gold); }
+
+.info-btn:hover,
+.edit-btn:hover {
   color: var(--parchment-bright);
   border-color: var(--gold);
   text-shadow: 0 0 6px var(--gold-glow);

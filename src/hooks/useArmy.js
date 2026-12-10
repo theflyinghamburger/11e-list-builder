@@ -39,6 +39,10 @@ function armyReducer(state, action) {
       };
     case 'ADD_UNIT':
       return { ...state, units: [...state.units, action.payload] };
+    case 'UPDATE_UNIT': {
+      const { id, changes } = action.payload;
+      return { ...state, units: state.units.map((u) => (u.id === id ? { ...u, ...changes } : u)) };
+    }
     case 'REMOVE_UNIT':
       return { ...state, units: state.units.filter((u) => u.id !== action.payload) };
     case 'LOAD_ARMY':
@@ -120,6 +124,7 @@ export function useArmy() {
     removeDetachment: (detachmentId) => dispatch({ type: 'REMOVE_DETACHMENT', payload: detachmentId }),
     updateDetachmentEnhancements: (detachmentId, enhancementIds) => dispatch({ type: 'UPDATE_DETACHMENT_ENHANCEMENTS', payload: { detachmentId, enhancementIds } }),
     addUnit: (unit) => dispatch({ type: 'ADD_UNIT', payload: unit }),
+    updateUnit: (id, changes) => dispatch({ type: 'UPDATE_UNIT', payload: { id, changes } }),
     removeUnit: (id) => dispatch({ type: 'REMOVE_UNIT', payload: id }),
     setName: (n) => dispatch({ type: 'SET_NAME', payload: n }),
     // Imports (JSON/.ros/.rosz/TTS code) may arrive in an older shape;

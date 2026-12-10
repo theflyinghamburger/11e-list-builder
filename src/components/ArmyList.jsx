@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { getData, loadoutChanges } from '../data';
 import { getUnitPoints, getEnhancementPoints } from '../utils/costs';
 import { validateArmy } from '../utils/validate';
 import { armyToRosz, importRosterFile, importRosterJson, rosterToArmy, getYellowScribeCode } from '../utils/roster';
 import { PROXY, armyFromCode } from '../utils/yellowscribe';
+import UnitConfigurator from './UnitConfigurator';
 
-export default function ArmyList({ data, army, onRemoveUnit, onLoadArmy, onSetName, onShowDatasheet }) {
+export default function ArmyList({ data, army, onRemoveUnit, onUpdateUnit, onLoadArmy, onSetName, onShowDatasheet }) {
+  const [editingId, setEditingId] = useState(null);
   const fileInputRef = useRef(null);
   const [name, setName] = useState(army.name || '');
   const prevNameRef = useRef(army.name);
@@ -254,8 +256,11 @@ export default function ArmyList({ data, army, onRemoveUnit, onLoadArmy, onSetNa
             const ord = (n) => (n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
             const tierLabel = unitData?.tiered && ordinal > split ? ` (${split + 1}${ord(split + 1)}+)` : '';
 
-return (
-              <tr key={unit.id} className={`${isOver ? 'over-budget' : ''} ${issueIds.has(unit.id) ? 'orphaned' : ''}`}>
+            const editing = editingId === unit.id && unitData;
+
+            return (
+              <Fragment key={unit.id}>
+              <tr className={`${isOver ? 'over-budget' : ''} ${issueIds.has(unit.id) ? 'orphaned' : ''}`}>
                 <td>
                   {unit.unitName}
                   <button
@@ -265,6 +270,15 @@ return (
                   >
                     &#9432;
                   </button>
+                  {unitData && (
+                    <button
+                      className={`edit-btn ${editing ? 'active' : ''}`}
+                      title="Edit unit"
+                      onClick={() => setEditingId(editing ? null : unit.id)}
+                    >
+                      &#9998;
+                    </button>
+                  )}
                   {tierLabel}
                   {loadoutChanges(army.faction, unit.unitId, unit.modelCount, unit.wargear).map((c) => (
                     <div key={c.id} className="wargear-detail">
@@ -286,6 +300,25 @@ return (
                   </button>
                 </td>
               </tr>
+              {editing && (
+                <tr className="unit-edit-row">
+                  <td colSpan="4">
+                    <UnitConfigurator
+                      factionKey={army.faction}
+                      unitData={unitData}
+                      initial={unit}
+                      ordinal={ordinal}
+                      submitLabel="Save"
+                      onSubmit={(config) => {
+                        onUpdateUnit(unit.id, config);
+                        setEditingId(null);
+                      }}
+                      onCancel={() => setEditingId(null)}
+                    />
+                  </td>
+                </tr>
+              )}
+              </Fragment>
             );
           })}
         </tbody>

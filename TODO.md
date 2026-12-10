@@ -50,15 +50,18 @@ Build order 0 → 1 → 2 (the enhancement wargear check needs real loadouts).
   (taking a chainsword swaps out the knife); lists show changes vs default.
   Every unit's default loadout passes checkRoster at every size.
   scripts/test-loadout.js.
-- [ ] Phase 1 — wargear editor: shared `UnitConfigurator` used by the UnitList
-  add form and a new Edit expander on ArmyList rows. Option rows from
-  `dataset.wargearOptionsByUnit` (replaces / replacement(_choice) /
-  model_constraint): select for single-model constraints, "models taking it"
-  stepper for multi-model ones; applied as count deltas, `loadout.check()`
-  authoritative. Current loadout shown as `groups()` lines. Optional
-  `unit.wargearChoices` for UI round-trip; imported units get groups + "Reset
-  to default". Units with null `base()` keep the plain steppers. Spike first:
-  classify all `model_constraint` shapes.
+- [x] Phase 1 — wargear editor (done 2026-12-10): `UnitConfigurator` shared
+  by the UnitList add form and a new Edit (✎) row in ArmyList. Built on the
+  MFM loadout *slots* (composition.loadout), not the wargear option records:
+  slots are the same structure loadout.check() validates (spike: 944/1014
+  units use plain slots only; limits 148, uniform 24, multi-pick 44,
+  alternate 2 — all left to check()). A slot one model fills once is a
+  select; otherwise per-choice "models taking it" steppers. Counts are base
+  − default + choice per take (no search: Coldstar Commander 54 ms open,
+  26 ms per click, was 360/320). `unit.wargearPicks` stores the form state;
+  counts-only units (imports, earlier saves) recover picks via `inferPicks`
+  (>95% of legal loadouts dataset-wide), else show "Imported loadout" +
+  reset. Units with no form at a size keep the priced-item steppers.
 - [ ] Phase 2 — enhancements on characters: `unit.enhancementId` (one per
   unit) replaces `detachment.enhancementIds` (derived). Migration greedily
   assigns old detachment-level picks to the first eligible free character

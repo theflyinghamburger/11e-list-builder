@@ -5,7 +5,10 @@ import { load } from '../src/data/index.js';
 import { getUnitPoints } from '../src/utils/costs.js';
 
 const mod = await load();
-const { getLoadoutView, completeLoadout, migrateArmyLoadouts, loadoutChanges, dataset } = mod;
+const {
+  getLoadoutView, completeLoadout, migrateArmyLoadouts, loadoutChanges, dataset,
+  getLoadoutForm, loadoutFromPicks, clampPicks, inferPicks, getFactionKeys, getData,
+} = mod;
 
 // 1. Loadout views resolve the MFM loadout rules (regression: passing the unit
 //    view instead of the raw record keyed the lookup on an undefined faction).
@@ -63,5 +66,76 @@ assert.equal(
   loadoutChanges('adeptus-astartes', 'intercessor-squad', 5, withPlasma).find((c) => c.id === 'plasma-pistol-intercessor-squad')?.name,
   'Plasma pistol',
 );
+
+// 5. Loadout form (MFM slots): rows, defaults, picks → counts.
+const choice = (slot, re) => slot.choices.find((c) => re.test(c.label));
+const isqForm = getLoadoutForm('adeptus-astartes', 'intercessor-squad', 10);
+const [sgtRow, isqRow] = isqForm.rows;
+assert.equal(sgtRow.model, 'Intercessor Sergeant');
+assert.equal(sgtRow.models, 1);
+assert.equal(isqRow.models, 9);
+const sgtSlot = sgtRow.slots.find((s) => choice(s, /Chainsword \+ Plasma/i));
+assert.match(sgtSlot.choices.find((c) => c.key === sgtSlot.defaultKey).label, /Bolt Rifle \+ Knives/i, 'swap default is the stock bundle');
+const glSlot = isqRow.slots.find((s) => choice(s, /Grenade/i));
+const isqPicks = {
+  [sgtSlot.key]: { [choice(sgtSlot, /Chainsword \+ Plasma/i).key]: 1 },
+  [glSlot.key]: { [choice(glSlot, /Grenade/i).key]: 1 },
+};
+const isqCounts = loadoutFromPicks(isqForm, isqPicks);
+assert.deepEqual(isqCounts, {
+  'bolt-pistol-intercessor-squad': 10,
+  'bolt-rifle-intercessor-squad': 9,
+  'knives-and-fists': 9,
+  'chainsword-intercessor-squad': 1,
+  'plasma-pistol-intercessor-squad': 1,
+  'grenade-launcher': 1,
+});
+assert.deepEqual(getLoadoutView('adeptus-astartes', 'intercessor-squad').check(10, new Map(Object.entries(isqCounts))), []);
+assert.deepEqual(loadoutFromPicks(isqForm, {}), Object.fromEntries(isqForm.base), 'no picks = base loadout');
+// add-on slot: the unit-level Watcher in the Dark defaults to "None"
+const dwk = getLoadoutForm('dark-angels', 'deathwing-knights', 5);
+const watcher = dwk.rows.find((r) => r.model == null).slots[0];
+assert.equal(watcher.defaultKey, '');
+assert.equal(loadoutFromPicks(dwk, { [watcher.key]: { [choice(watcher, /Watcher/).key]: 1 } })['watcher-in-the-dark'], 1);
+// takes are capped at the row's models; a resize clamps stored picks
+const sac10 = getLoadoutForm('adepta-sororitas', 'celestian-sacresants', 10);
+const halberd = sac10.rows.find((r) => r.models > 1).slots[0];
+const hKey = choice(halberd, /halberd/i).key;
+assert.equal(loadoutFromPicks(sac10, { [halberd.key]: { [hKey]: 99 } })['anointed-halberd'], 9);
+const sac5 = getLoadoutForm('adepta-sororitas', 'celestian-sacresants', 5);
+assert.deepEqual(clampPicks(sac5, { [halberd.key]: { [hKey]: 9 }, bogus: { x: 1 } }), { [halberd.key]: { [hKey]: 4 } });
+
+// 6. inferPicks recovers picks from counts (imports / pre-editor saves).
+assert.deepEqual(loadoutFromPicks(isqForm, inferPicks(isqForm, isqCounts)), isqCounts);
+const skForm = getLoadoutForm('adeptus-mechanicus', 'skorpius-disintegrator', 1);
+assert.ok(inferPicks(skForm, sk), 'migrated v2 Skorpius maps onto the form');
+assert.equal(inferPicks(isqForm, { 'thunder-hammer-intercessor-squad': 7 }), null, 'impossible counts → null');
+// round trip over the whole dataset: default + one pick per slot
+let legal = 0;
+let recovered = 0;
+for (const fk of getFactionKeys()) {
+  for (const u of getData(fk).units) {
+    for (const o of u.modelOptions) {
+      const f = getLoadoutForm(fk, u.unitId, o.count);
+      if (!f) continue;
+      const lo = getLoadoutView(fk, u.unitId);
+      const picks = {};
+      for (const r of f.rows) {
+        for (const sl of r.slots) {
+          const c = sl.choices.filter((x) => x.key !== sl.defaultKey).at(-1);
+          if (c) picks[sl.key] = { [c.key]: 1 };
+        }
+      }
+      for (const p of [{}, picks]) {
+        const counts = loadoutFromPicks(f, p);
+        if (lo.check(o.count, new Map(Object.entries(counts))).length) continue;
+        legal++;
+        const back = inferPicks(f, counts);
+        if (back && JSON.stringify(loadoutFromPicks(f, back)) === JSON.stringify(counts)) recovered++;
+      }
+    }
+  }
+}
+assert.ok(recovered / legal > 0.95, `inferPicks recovers ${recovered}/${legal}`);
 
 console.log('test-loadout: ok');
