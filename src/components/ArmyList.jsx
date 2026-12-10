@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { unzipSync } from 'fflate';
 import { getData } from '../data';
-import { getUnitPoints, getEnhancementPoints, normName } from '../utils/costs';
+import { getUnitPoints, getEnhancementPoints } from '../utils/costs';
 import { validateArmy } from '../utils/validate';
-import { PROXY, armyToRozs, rosToArmy, getYellowScribeCode, armyFromCode } from '../utils/yellowscribe';
+import { armyToRosz, importRosterFile, importRosterJson, rosterToArmy, getYellowScribeCode } from '../utils/roster';
+import { PROXY, armyFromCode } from '../utils/yellowscribe';
 
 export default function ArmyList({ data, army, onRemoveUnit, onLoadArmy, onSetName, onShowDatasheet }) {
   const fileInputRef = useRef(null);
@@ -32,25 +32,21 @@ export default function ArmyList({ data, army, onRemoveUnit, onLoadArmy, onSetNa
 
   const exportRozs = () => {
     onSetName(name);
-    downloadBytes(armyToRozs({ ...army, name: name || army.name || '' }, getData), `${slug}.rosz`, 'application/rosz');
+    downloadBytes(armyToRosz({ ...army, name: name || army.name || '' }, data), `${slug}.rosz`, 'application/rosz');
   };
 
-  // Shared by .ros/.rosz file import and import-by-code; flags wargear whose
-  // names don't match this faction's wargearOptions (imported at cost 0).
-  const applyImported = (imported) => {
-    const idata = getData(imported.faction);
-    setName(imported.name);
+  // Shared by file import and import-by-code; surfaces roster diagnostics
+  // (unresolved units/wargear are kept by name and priced 0).
+  const applyImported = (imported, diagnostics) => {
+    setName(imported.name || '');
     onLoadArmy(imported);
-    const mismatches = [];
-    if (idata) {
-      for (const u of imported.units) {
-        const ud = idata.units.find((d) => d.name === u.unitName);
-        for (const [wg, count] of Object.entries(u.wargear || {})) {
-          if (count > 0 && !(ud?.wargearOptions || []).some((w) => normName(w.name) === normName(wg))) mismatches.push(`${u.unitName}: ${wg}`);
-        }
-      }
+    if (diagnostics) {
+      const notes = [];
+      if (diagnostics.unresolved_units) notes.push(`${diagnostics.unresolved_units} unresolved unit(s) — kept by name, priced 0`);
+      if (diagnostics.unresolved_weapons) notes.push(`${diagnostics.unresolved_weapons} unresolved wargear/weapon entries — priced 0`);
+      for (const w of diagnostics.warnings || []) notes.push(typeof w === 'string' ? w : JSON.stringify(w));
+      if (notes.length) alert(`Imported with warnings:\n${notes.join('\n')}`);
     }
-    if (mismatches.length) alert(`Imported with unknown wargear (cost 0):\n${mismatches.join('\n')}`);
   };
 
   const tierCount = {};
@@ -134,39 +130,37 @@ export default function ArmyList({ data, army, onRemoveUnit, onLoadArmy, onSetNa
               e.target.value = '';
               if (!file) return;
               const lower = file.name.toLowerCase();
-              if (lower.endsWith('.rosz') || lower.endsWith('.ros')) {
+              if (lower.endsWith('.ros') || lower.endsWith('.rosz')) {
                 const reader = new FileReader();
                 reader.onload = (ev) => {
                   try {
-                    let xml;
-                    if (lower.endsWith('.rosz')) {
-                      const entry = Object.values(unzipSync(new Uint8Array(ev.target.result)))[0];
-                      if (!entry) throw new Error('no roster in file');
-                      xml = new TextDecoder().decode(entry);
-                    } else {
-                      xml = ev.target.result;
-                    }
-                    applyImported(rosToArmy(xml, getData));
+                    const { roster, diagnostics } = importRosterFile(new Uint8Array(ev.target.result));
+                    applyImported(rosterToArmy(roster), diagnostics);
                   } catch (err) {
                     alert('Could not import roster: ' + err.message);
                   }
                 };
-                if (lower.endsWith('.rosz')) reader.readAsArrayBuffer(file);
-                else reader.readAsText(file);
+                reader.readAsArrayBuffer(file);
                 return;
               }
               const reader = new FileReader();
               reader.onload = (ev) => {
+                const text = ev.target.result;
                 try {
-                  const parsed = JSON.parse(ev.target.result);
-                  if (parsed.faction && parsed.units) {
+                  const parsed = JSON.parse(text);
+                  if (parsed && parsed.faction && Array.isArray(parsed.units)) {
+                    // Our own army JSON save (v2, or legacy pre-migration shape —
+                    // loadArmy migrates the latter).
                     setName(parsed.name || '');
                     onLoadArmy(parsed);
-                  } else {
-                    alert('Invalid army list file');
+                    return;
                   }
-                } catch {
-                  alert('Invalid JSON file');
+                } catch { /* fall through to the roster adapters */ }
+                try {
+                  const { roster, diagnostics } = importRosterJson(text);
+                  applyImported(rosterToArmy(roster), diagnostics);
+                } catch (err) {
+                  alert('Could not import roster: ' + err.message);
                 }
               };
               reader.readAsText(file);
@@ -182,7 +176,7 @@ export default function ArmyList({ data, army, onRemoveUnit, onLoadArmy, onSetNa
                 title="Uploads the army via your relay and copies an 8-char TTS code (expires in ~10 minutes)"
                 onClick={async () => {
                   try {
-                    const code = await getYellowScribeCode({ ...army, name: name || army.name || '' });
+                    const code = await getYellowScribeCode({ ...army, name: name || army.name || '' }, data);
                     try { await navigator.clipboard.writeText(code); } catch { /* clipboard unavailable */ }
                     alert(`YellowScribe code: ${code}\n\nExpires in ~10 minutes — paste it into the Yellow Machine mod now.`);
                   } catch (err) {
