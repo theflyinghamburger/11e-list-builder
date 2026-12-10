@@ -723,6 +723,7 @@ body {
 .unit-header {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   padding: 8px 12px;
   cursor: pointer;
   background: var(--bg-card);
@@ -1552,6 +1553,10 @@ body {
   margin: 0 4px;
   padding: 0;
   vertical-align: middle;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
   transition: all 0.15s ease;
 }
 
