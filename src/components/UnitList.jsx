@@ -1,23 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { getUnitPoints } from '../utils/costs';
 import { groupUnits } from '../utils/sections';
-import { getDatasheets } from '../data';
+import { getLoadoutView } from '../data';
+
+// Bounds for one wargear item at a model count. The 11e dataset currently
+// carries no loadout rules (bounds maps are empty), so the fallback is the
+// old 0..modelCount behaviour; when upstream populates loadout data the
+// steppers respect min/max automatically.
+const boundsFor = (loadout, itemId, modelCount) => {
+  const b = loadout?.bounds?.(modelCount)?.get(itemId);
+  return { min: b?.min ?? 0, max: b?.max ?? modelCount };
+};
 
 export default function UnitList({ data, factionKey, units, onAddUnit, onShowDatasheet }) {
   const [search, setSearch] = useState('');
   const [expandedUnit, setExpandedUnit] = useState(null);
   const [addForm, setAddForm] = useState(null);
   const [collapsed, setCollapsed] = useState(new Set());
-  const [datasheets, setDatasheets] = useState(null);
-
-  useEffect(() => {
-    let active = true;
-    setDatasheets(null);
-    getDatasheets(factionKey)
-      .then((d) => { if (active) setDatasheets(d); })
-      .catch(() => { if (active) setDatasheets(null); });
-    return () => { active = false; };
-  }, [factionKey]);
 
   const toggleSection = (title) => {
     setCollapsed((prev) => {
@@ -36,22 +35,55 @@ export default function UnitList({ data, factionKey, units, onAddUnit, onShowDat
 
   const openAddForm = (unitData) => {
     const defaultOpt = unitData.modelOptions[0];
+    const loadout = getLoadoutView(factionKey, unitData.unitId);
+    const bounds = loadout?.bounds(defaultOpt.count);
+    // Items whose loadout min is above zero are required: start them at min.
+    const wargear = {};
+    for (const wg of unitData.wargearOptions || []) {
+      const b = bounds?.get(wg.itemId);
+      if (b && b.min > 0) wargear[wg.itemId] = b.min;
+    }
     setAddForm({
       unitId: unitData.unitId,
       unitName: unitData.name,
       modelCount: defaultOpt.count,
-      modelCost: getUnitPoints(factionKey, unitData.unitId, defaultOpt.count, copyCount(unitData.unitId) + 1, {}),
-      wargear: {},
+      wargear,
     });
     setExpandedUnit(unitData.unitId);
   };
 
   const handleModelChange = (unitData, option) => {
-    setAddForm((prev) => ({
-      ...prev,
-      modelCount: option.count,
-      modelCost: getUnitPoints(factionKey, unitData.unitId, option.count, copyCount(unitData.unitId) + 1, prev.wargear),
-    }));
+    setAddForm((prev) => {
+      if (!prev) return prev;
+      const loadout = getLoadoutView(factionKey, unitData.unitId);
+      const bounds = loadout?.bounds(option.count);
+      // Clamp carried counts to what the new size allows.
+      let wargear = prev.wargear;
+      if (bounds) {
+        wargear = { ...prev.wargear };
+        for (const id of Object.keys(wargear)) {
+          const b = bounds.get(id);
+          if (!b) continue;
+          wargear[id] = Math.min(Math.max(wargear[id], b.min), b.max);
+        }
+      }
+      return { ...prev, modelCount: option.count, wargear };
+    });
+  };
+
+  const handleWargear = (unitData, itemId, delta) => {
+    setAddForm((prev) => {
+      if (!prev) return prev;
+      const loadout = getLoadoutView(factionKey, unitData.unitId);
+      const { min, max } = boundsFor(loadout, itemId, prev.modelCount);
+      const cur = prev.wargear[itemId] || 0;
+      const next = Math.min(Math.max(cur + delta, min), max);
+      if (next === cur) return prev;
+      const wargear = { ...prev.wargear };
+      if (next <= 0) delete wargear[itemId];
+      else wargear[itemId] = next;
+      return { ...prev, wargear };
+    });
   };
 
   const handleAdd = () => {
@@ -71,6 +103,12 @@ export default function UnitList({ data, factionKey, units, onAddUnit, onShowDat
     const isExpanded = expandedUnit === unitData.unitId;
     const form = addForm?.unitId === unitData.unitId ? addForm : null;
     const nextOrdinal = copyCount(unitData.unitId) + 1;
+    const loadout = isExpanded ? getLoadoutView(factionKey, unitData.unitId) : null;
+    // Loadout legality for the carried wargear; empty today (no loadout rules
+    // in the dataset), gates Add once upstream data lands.
+    const violations = form && loadout
+      ? loadout.check(form.modelCount, new Map(Object.entries(form.wargear)))
+      : [];
 
     return (
       <div key={unitData.unitId} className="unit-card">
@@ -108,29 +146,35 @@ export default function UnitList({ data, factionKey, units, onAddUnit, onShowDat
               })}
             </div>
 
-            {unitData.wargearOptions && (
+            {(unitData.wargearOptions || []).length > 0 && (
               <div className="wargear-options">
-                {unitData.wargearOptions.map((wg) => (
-                  <div key={wg.itemId} className="wargear-row">
-                    <span>{wg.name} (+{wg.costPerModel}/model)</span>
-                    <input
-                      type="range"
-                      min="0"
-                      max={form?.modelCount || 1}
-                      value={form?.wargear[wg.itemId] || 0}
-                      onChange={(e) =>
-                        setAddForm((prev) => ({
-                          ...prev,
-                          wargear: {
-                            ...prev.wargear,
-                            [wg.itemId]: parseInt(e.target.value),
-                          },
-                        }))
-                      }
-                    />
-                    <span>{form?.wargear[wg.itemId] || 0}</span>
-                  </div>
-                ))}
+                {unitData.wargearOptions.map((wg) => {
+                  const { min, max } = boundsFor(loadout, wg.itemId, form?.modelCount || 1);
+                  const count = form?.wargear[wg.itemId] || 0;
+                  return (
+                    <div key={wg.itemId} className="wargear-row">
+                      <span>
+                        {wg.name} (+{wg.costPerModel}/model)
+                        {min > 0 && <span className="wargear-required"> (min {min})</span>}
+                      </span>
+                      <button
+                        className="step-btn"
+                        disabled={count <= min}
+                        onClick={() => handleWargear(unitData, wg.itemId, -1)}
+                      >
+                        &minus;
+                      </button>
+                      <span className="step-count">{count}</span>
+                      <button
+                        className="step-btn"
+                        disabled={count >= max}
+                        onClick={() => handleWargear(unitData, wg.itemId, 1)}
+                      >
+                        +
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             )}
 
@@ -144,7 +188,14 @@ export default function UnitList({ data, factionKey, units, onAddUnit, onShowDat
                     </span>
                   )}
                 </span>
-                <button className="add-btn" onClick={handleAdd}>
+                {violations.length > 0 && (
+                  <div className="loadout-violations">
+                    {violations.slice(0, 3).map((v) => (
+                      <div key={`${v.id}:${v.code}`}>{v.message}</div>
+                    ))}
+                  </div>
+                )}
+                <button className="add-btn" disabled={violations.length > 0} onClick={handleAdd}>
                   Add to Army
                 </button>
               </div>
@@ -155,7 +206,7 @@ export default function UnitList({ data, factionKey, units, onAddUnit, onShowDat
     );
   };
 
-  const grouped = datasheets ? groupUnits(filtered, datasheets) : null;
+  const grouped = groupUnits(filtered);
 
   return (
     <div className="unit-list">
@@ -168,17 +219,15 @@ export default function UnitList({ data, factionKey, units, onAddUnit, onShowDat
         className="search-input"
       />
       <div className="unit-browser">
-        {grouped
-          ? grouped.filter((g) => g.units.length).map((g) => (
-            <div key={g.title}>
-              <button className="unit-section" onClick={() => toggleSection(g.title)}>
-                <span className="section-caret">{collapsed.has(g.title) ? '▸' : '▾'}</span>
-                {g.title}
-              </button>
-              {!collapsed.has(g.title) && g.units.map(renderUnit)}
-            </div>
-          ))
-          : filtered.map(renderUnit)}
+        {grouped.filter((g) => g.units.length).map((g) => (
+          <div key={g.title}>
+            <button className="unit-section" onClick={() => toggleSection(g.title)}>
+              <span className="section-caret">{collapsed.has(g.title) ? '▸' : '▾'}</span>
+              {g.title}
+            </button>
+            {!collapsed.has(g.title) && g.units.map(renderUnit)}
+          </div>
+        ))}
       </div>
     </div>
   );

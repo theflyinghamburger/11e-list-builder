@@ -1,49 +1,58 @@
+// Section grouping tests: keyword-driven priority + every faction's roster.
+// Run: node scripts/test-sections.js
 import assert from 'node:assert';
-import { readFileSync } from 'node:fs';
-import { unitTypes, groupUnits, SECTIONS, OTHER_SECTION } from '../src/utils/sections.js';
+import { load, getFactionKeys, getData } from '../src/data/index.js';
+import { groupUnits, SECTIONS, OTHER_SECTION } from '../src/utils/sections.js';
 
-// Keyword parsing: plain tokens and Wahapedia's per-model "NAME: TYPE" encoding
-assert.ok(unitTypes({ keywords: ['infantry', 'BATTLELINE'] }).has('INFANTRY'));
-assert.ok(unitTypes({ keywords: ['KEYWORDS – ALL MODELS: INFANTRY'] }).has('INFANTRY'));
-assert.ok(unitTypes({ keywords: ['CADIAN COMMAND SQUADCADIAN COMMANDER: CHARACTER'] }).has('CHARACTER'));
-assert.equal(unitTypes({}).size, 0);
-assert.equal(unitTypes(undefined).size, 0);
+await load();
 
-// Priority: unit lands in the first section (in priority order) it matches
-const ds = {
-  EPIC: { keywords: ['EPIC HERO', 'CHARACTER', 'INFANTRY'] },
-  CHAR: { keywords: ['CHARACTER', 'INFANTRY'] },
-  VEH: { keywords: ['VEHICLE', 'AIRCRAFT'] },
-  MTD: { keywords: ['MOUNTED', 'CHARACTER'] },
-  OTHER: { keywords: ['MONSTER', 'BEAST'] },
-};
-const groups = groupUnits(
-  ['EPIC', 'CHAR', 'VEH', 'MTD', 'OTHER', 'GHOST'].map((name) => ({ name })),
-  ds,
-);
+// 1. Priority: a unit lands in the first section whose keyword it carries
+const units = [
+  { name: 'EPIC', keywords: ['Epic Hero', 'Character', 'Infantry'] },
+  { name: 'CHAR', keywords: ['Character', 'Infantry'] },
+  { name: 'VEH', keywords: ['Vehicle', 'Aircraft'] },
+  { name: 'WALK', keywords: ['Walker'] },
+  { name: 'TITAN', keywords: ['Titanic'] },
+  { name: 'MTD', keywords: ['Mounted', 'Character'] },
+  { name: 'INFT', keywords: ['Infantry'] },
+  { name: 'FORT', keywords: ['Fortification'] },
+  { name: 'BARE', keywords: [] },
+];
+const groups = groupUnits(units);
 const byTitle = Object.fromEntries(groups.map((g) => [g.title, g.units.map((u) => u.name)]));
 assert.deepEqual(groups.map((g) => g.title), [...SECTIONS.map((s) => s.title), OTHER_SECTION]);
 assert.deepEqual(byTitle['EPIC HERO'], ['EPIC']);
 assert.deepEqual(byTitle['CHARACTERS'], ['CHAR', 'MTD']);
-assert.deepEqual(byTitle['INFANTRY'], []);
-assert.deepEqual(byTitle['VEHICLES'], ['VEH']);
+assert.deepEqual(byTitle['INFANTRY'], ['INFT']);
+assert.deepEqual(byTitle['VEHICLES'], ['VEH', 'WALK', 'TITAN']);
 assert.deepEqual(byTitle['MOUNTED'], []);
-assert.deepEqual(byTitle[OTHER_SECTION], ['OTHER', 'GHOST']); // unknown type and missing datasheet both fall through
+assert.deepEqual(byTitle[OTHER_SECTION], ['FORT', 'BARE']);
 
-// Real datasheet entries (the cases that motivated the priority rule)
-const sm = JSON.parse(readFileSync(new URL('../src/data/datasheets/space-marines.json', import.meta.url)));
-const da = JSON.parse(readFileSync(new URL('../src/data/datasheets/chaos-daemons.json', import.meta.url)));
-const ty = JSON.parse(readFileSync(new URL('../src/data/datasheets/tyranids.json', import.meta.url)));
-const real = { ...sm, ...da, ...ty };
-const realGroups = groupUnits(
-  ['ADRAX AGATONE', 'CAPTAIN', 'ANCIENT', 'CHAPLAIN ON BIKE', 'INTERCESSOR SQUAD', 'DREADNOUGHT', 'SCREAMERS', 'TOXICRENE'].map((name) => ({ name })),
-  real,
-);
-const realByTitle = Object.fromEntries(realGroups.map((g) => [g.title, g.units.map((u) => u.name)]));
-assert.deepEqual(realByTitle['EPIC HERO'], ['ADRAX AGATONE']);
-assert.deepEqual(realByTitle['CHARACTERS'].sort(), ['ANCIENT', 'CAPTAIN', 'CHAPLAIN ON BIKE']);
-assert.deepEqual(realByTitle['INFANTRY'], ['INTERCESSOR SQUAD']);
-assert.deepEqual(realByTitle['VEHICLES'], ['DREADNOUGHT']);
-assert.deepEqual(realByTitle[OTHER_SECTION].sort(), ['SCREAMERS', 'TOXICRENE']);
+// 2. Units without keywords survive (defensive: adapter always sets [])
+assert.deepEqual(groupUnits([{ name: 'X' }])[SECTIONS.length].units.map((u) => u.name), ['X']);
 
-console.log('sections: all checks passed');
+// 3. Every faction: every unit carries keywords and lands in some section
+const keys = getFactionKeys();
+assert.ok(keys.length >= 30, `faction count: ${keys.length}`);
+let totalUnits = 0;
+for (const key of keys) {
+  const data = getData(key);
+  assert.ok(data, `${key}: getData returned nothing`);
+  const grouped = groupUnits(data.units);
+  const placed = grouped.reduce((n, g) => n + g.units.length, 0);
+  assert.equal(placed, data.units.length, `${key}: section placement lost units`);
+  for (const u of data.units) {
+    assert.ok(Array.isArray(u.keywords), `${key}/${u.name}: keywords missing`);
+    totalUnits++;
+  }
+  // Spot-check a known section per faction flavour
+  if (key === 'space-marines') {
+    const titles = new Set(grouped.filter((g) => g.units.length).map((g) => g.title));
+    assert.ok(titles.has('EPIC HERO') || titles.has('CHARACTERS'), 'space marines have characters');
+    assert.ok(titles.has('INFANTRY'), 'space marines have infantry');
+    assert.ok(titles.has('VEHICLES'), 'space marines have vehicles');
+  }
+}
+assert.ok(totalUnits > 1000, `dataset unit count: ${totalUnits}`);
+
+console.log(`sections: all checks passed (${keys.length} factions, ${totalUnits} units)`);

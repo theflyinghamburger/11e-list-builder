@@ -43,6 +43,10 @@ export function resolveFactionKey(key) {
   return mod ? mod.resolveFactionKey(key) : key;
 }
 
+export function getLoadoutView(key, unitId) {
+  return mod ? mod.getLoadoutView(key, unitId) : null;
+}
+
 export async function getDatasheets(key) {
   return (await load()).getDatasheets(key);
 }

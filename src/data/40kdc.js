@@ -174,6 +174,7 @@ function unitLegacy(u) {
   const out = {
     name: u.name,
     unitId: u.id,
+    keywords: raw.keywords ?? [],
     modelOptions: dedupeByCount(firstBand),
     wargearOptions: (raw.wargear_costs ?? []).map((wc) => ({
       itemId: wc.item_id,
@@ -255,6 +256,16 @@ export function resolveUnit(factionKey, nameOrId, loose = true) {
 export function getUnitView(factionKey, unitId) {
   if (!unitId) return null;
   return rosterUnits(factionScope(factionKey)).find((u) => u.id === unitId) ?? null;
+}
+
+// The package loadout view for a unit (base/bounds/check/candidates). The 11e
+// dataset currently carries no loadout rules for any unit (source is
+// 'wargear-options' everywhere, base/candidates empty), so callers must treat
+// every result as possibly empty and fall back gracefully.
+export function getLoadoutView(factionKey, unitId) {
+  const view = getUnitView(factionKey, unitId);
+  if (!view) return null;
+  return dataset.loadoutOf(view);
 }
 
 // Detachment an enhancement id belongs to (roster imports map unit enhancements
